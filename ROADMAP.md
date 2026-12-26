@@ -62,7 +62,8 @@
 - [x] Real-key API tests: Prism triage normal vs urgent notes (urgent prob 0.054 vs 0.964; care 0.995 vs 1.225), reply Hindi→Tamil, auto-detect Tamil→Hindi, English, validation (400/422). Local Playwright QA: roster, note upload, digest, reply, replay, reload persistence, invite join in fresh context, malformed invite ignored — zero console errors.
 - [x] `npm run build` + `npm run lint` pass; README + ROADMAP updated for Day 3; commit + push (streak day 3, `cc3acbc`).
 - [x] Deploy verified on live https://awaaz-chi-dun.vercel.app (Vercel auto-deploy of `cc3acbc`): Prism triage normal 2.6% vs urgent 97.2% urgent; `/api/reply` auto-detect Tamil → Hindi + Bulbul voice 200; full Playwright UI flow (roster → note → digest → reply → reload → replay → invite join in a fresh context) passes with zero console errors.
-- [ ] Send "Send an update" form with repo, live URL, products incl. Sarvam Prism, Day 3 notes.
+- [x] Sent "Send an update" form (~00:45 IST, Dec 27): registered email, Ajay Pujari, team Lucky's Logic, repo `https://github.com/Ajay-Pujari/awaaz`, live `https://awaaz-chi-dun.vercel.app`, products **Sarvam 105B, Sarvam Prism, Saaras, Bulbul, Mayura / Sarvam Translate** (5) → "We've got your update", pending review (reviews resume 8 AM IST Dec 27). Demo video and Discord left blank (not available yet).
+- Leaderboard at ~00:50 IST Dec 27 (before review): 137 pts · rank 688 · Building · 4 products · 2 build days · 0 approved posts (Day 3 update, Prism, LinkedIn post and feedback are pending).
 - [ ] Post 5 more (before 12 AM IST) tagging `@SarvamAI`, `@SarvamForDevs`, `#SarvamYearEndHackathon`; submit each via Add a social post.
 - [ ] Morning/evening scheduled digest reminder — still concept only, not built (skipped for now).
 - [ ] Demo video still pending (carried from Day 2).

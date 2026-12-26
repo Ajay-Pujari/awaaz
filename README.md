@@ -4,7 +4,7 @@
 
 Awaaz helps families stay close across distances and languages. Members send voice notes in the language they are comfortable in; the people they love hear **one warm daily digest, translated and spoken aloud in their own language** — no typing, no reading, no language barrier.
 
-- **Live app:** _deploying Dec 26 — add the Vercel URL here once live_
+- **Live app:** https://awaaz-chi-dun.vercel.app
 - **Demo video:** _recording Dec 26 — add the link here once published_
 - **Repo:** https://github.com/Ajay-Pujari/awaaz
 
@@ -153,8 +153,8 @@ awaaz/
 1. Push this repo to GitHub (already at `Ajay-Pujari/awaaz`).
 2. In Vercel: **Add New → Project → Import** `Ajay-Pujari/awaaz`.
 3. Under **Environment Variables**, add `SARVAM_API_KEY` with your Sarvam key (Production, Preview, Development).
-4. Deploy, open the live URL, and run the full loop once on a phone.
-5. Replace the **Live app** link at the top of this README with the Vercel URL.
+4. Deploy, open https://awaaz-chi-dun.vercel.app, and run the full loop once on a phone.
+5. After changing environment variables in Vercel, trigger a fresh redeploy so they take effect.
 
 ## Roadmap
 

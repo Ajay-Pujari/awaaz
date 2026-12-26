@@ -46,7 +46,7 @@
 - [x] `/api/speak`: **Bulbul v4 Flash** (`bulbul:v4-flash`, 11 language personas) voices the digest → audio player, WAV download, share.
 - [x] End-to-end test in all 11 languages with real API (all 200 OK); `npm run build` + `npm run lint` pass.
 - [x] README + ROADMAP updated for Day 2; commit + push (streak day 2).
-- [ ] **Deploy to Vercel** + add `SARVAM_API_KEY` → live URL (+10).
+- [x] **Deploy to Vercel:** live at https://awaaz-chi-dun.vercel.app — add `SARVAM_API_KEY` in Vercel env vars and redeploy to activate APIs, then re-test the full loop.
 - [ ] **Submit Update form** with live URL + products used → claim **Building** (+20).
 - [ ] **Record 60–90 s demo video** (phone or screen: 2 notes → digest → Hindi/Tamil audio) and add to update (+10).
 - [ ] **Post on 5 channels** tagging `@SarvamAI`, `@SarvamForDevs`, `#SarvamYearEndHackathon`; submit each via Add a social post (+4 each, up to 20).

@@ -23,7 +23,7 @@ export function getSarvamClient(): ClientResult {
     return {
       ok: false,
       response: jsonError(
-        "SARVAM_API_KEY is not configured. Paste your key from indus.sarvam.ai/key-management into .env.local, then restart the dev server.",
+        "SARVAM_API_KEY is not configured on the server. Add it to your environment variables (Vercel project settings in production, or .env.local locally) and restart or redeploy.",
         500,
       ),
     };

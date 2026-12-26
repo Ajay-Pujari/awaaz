@@ -1,32 +1,41 @@
 # Awaaz — Family Voice Bridge
 
-> **Hackathon track:** Call Family More · Sarvam AI New Year Hackathon
+> **Hackathon track:** Call Family More · Sarvam AI Year-End Hackathon (Dec 25–30, 2026)
 
-Awaaz helps families stay close across distances and languages. Members send voice notes in the language they are comfortable in; the people they love hear a warm daily digest in *their* language — no typing, no reading, no language barrier.
+Awaaz helps families stay close across distances and languages. Members send voice notes in the language they are comfortable in; the people they love hear **one warm daily digest, translated and spoken aloud in their own language** — no typing, no reading, no language barrier.
 
-## What works today (Day 1)
+- **Live app:** _deploying Dec 26 — add the Vercel URL here once live_
+- **Demo video:** _recording Dec 26 — add the link here once published_
+- **Repo:** https://github.com/Ajay-Pujari/awaaz
 
-- Record a voice note in the browser (up to 30 seconds) or upload an audio file.
-- Transcribe it with **Saaras v4** (`saaras:v4`, REST speech-to-text) through the official `sarvamai` SDK.
-- Auto-detect the spoken language, or pick from 10 Indian languages + English.
-- Optional **Translate to English** mode using Saaras `mode="translate"`.
-- Shows the transcript, detected language + confidence, and the Sarvam request ID.
+## What works today (Day 2)
+
+- **Multi-note family studio:** add up to 6 voice notes (record ≤30 s in the browser or upload WAV/MP3/M4A/WebM/OGG), each labelled with who is speaking.
+- **Saaras v4 listens & translates:** every note is spoken in any of **10 Indian languages + English (India)** and comes back as English text for the digest, with the detected language.
+- **Sarvam 105B writes the digest:** a title, a short warm spoken digest, highlights and 2–3 caring questions to ask next.
+- **Mayura translates the digest** into the listener's language (native script, `formal` mode for clean, natural reading; falls back to English with a clear notice if translation fails).
+- **Bulbul v4 Flash voices the digest** with a per-language speaker persona, plays it in the browser, lets you download the WAV or share the text.
+- **Quick single-note transcriber** at `/transcribe` (Saaras `transcribe` or `translate` mode).
+- **10 Indian languages:** Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia — plus English (India).
 
 ## Sarvam products used
 
-| Product | Status | What it does in Awaaz |
-| --- | --- | --- |
-| **Saaras v4** (Speech-to-text) | ✅ Working today | Turns voice notes into original-language text, or translates speech to English |
-| **Sarvam 105B** (Chat) | 🔜 Day 2 | Summarises the family's notes into a warm daily digest + questions to ask next |
-| **Bulbul v4 Flash** (Text-to-speech) | 🔜 Day 2 | Speaks the digest aloud in the listener's language |
-| **Mayura / Sarvam Translate** | Optional | Text translation / transliteration for UI labels and digests |
+| Product | Status | Model / endpoint | What it does in Awaaz |
+| --- | --- | --- | --- |
+| **Saaras v4** — Speech-to-text | ✅ Working | `saaras:v4` via `speechToText.transcribe()` | Turns each voice note into English text (`mode: "translate"`), auto-detecting the spoken language |
+| **Sarvam 105B** — Chat | ✅ Working | `sarvam-105b` via `chat.completionsV2()` (`/v2/chat/completions`) | Reads all notes and writes the warm family digest, highlights and questions as structured JSON |
+| **Mayura** — Translation | ✅ Working | `mayura:v1` via `text.translate()` | Translates the English digest into the listener's chosen language in native script |
+| **Bulbul v4 Flash** — Text-to-speech | ✅ Working | `bulbul:v4-flash` via `textToSpeech.convert()` | Speaks the localized digest aloud with a language-specific speaker persona |
+
+All four calls go through the official [`sarvamai`](https://www.npmjs.com/package/sarvamai) JavaScript SDK (`1.1.25`) from server-side Route Handlers only.
 
 ## Tech stack
 
-- Next.js 16 (App Router) + React 19 + TypeScript
+- Next.js 16 (App Router, Turbopack) + React 19 + TypeScript
 - Tailwind CSS v4
 - `sarvamai` official JavaScript SDK (v1.1.25)
 - Browser MediaRecorder API for voice capture
+- Deploy target: Vercel
 
 ## Getting started
 
@@ -53,7 +62,12 @@ Start the dev server:
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000), allow microphone access, record up to 30 seconds, and press **Transcribe with Saaras**.
+Open [http://localhost:3000](http://localhost:3000), allow microphone access, and:
+
+1. Record or upload a voice note for each family member (e.g. Mummy, Papa, Rohan).
+2. Enter who is listening (e.g. Dadi) and pick their language.
+3. Press **Create digest & voice note** — the digest and spoken audio appear on the right.
+4. Play the audio, download the WAV, or share the digest text.
 
 > **Never commit `.env.local`.** It is already ignored by git. Share only `.env.example`.
 
@@ -64,23 +78,50 @@ Open [http://localhost:3000](http://localhost:3000), allow microphone access, re
 - `npm run start` — serve the production build
 - `npm run lint` — ESLint
 
-## How it works (Day 1)
+## How it works
 
 ```text
-Browser (MediaRecorder / file upload)
-        │  POST /api/transcribe  (multipart: file, languageCode, mode)
-        ▼
-Next.js Route Handler  ──►  SarvamAIClient.speechToText.transcribe()
-(src/app/api/transcribe/route.ts)        │
-                                         ▼
-                    Saaras v4 (POST https://api.sarvam.ai/speech-to-text)
-                                         │
-        ◄── { transcript, languageCode, languageProbability, requestId }
+Browser — FamilyDigestStudio
+   │ 1. POST /api/transcribe  (multipart: file, languageCode, mode=translate)
+   ▼
+Next.js Route Handler ──► SarvamAIClient.speechToText.transcribe()
+   │                        model: saaras:v4, mode: translate
+   │  ◄── { transcript (English), languageCode (detected), requestId }
+   │
+   │ 2. POST /api/digest  { recipientName, recipientLanguage, notes: [{ speaker, text, languageCode }] }
+   ▼
+Next.js Route Handler ──► SarvamAIClient.chat.completionsV2()
+   │                        model: sarvam-105b, response_format: json_object
+   │  ◄── { title, digest, highlights, questions }  (English)
+   │
+   ├─► SarvamAIClient.text.translate()
+   │     model: mayura:v1, mode: formal, target: listener's language
+   │  ◄── { translated_text (native script) }
+   │
+   │ 3. POST /api/speak  { text, languageCode }
+   ▼
+Next.js Route Handler ──► SarvamAIClient.textToSpeech.convert()
+   │                        model: bulbul:v4-flash, speaker: per-language persona
+   │  ◄── { audioBase64 (WAV), speaker, requestId }
+   ▼
+Browser — plays audio, download WAV, share digest
 ```
 
-- The API key stays on the server (read only in the Route Handler).
-- Audio is not written to disk by this app.
-- The REST endpoint accepts clips **up to 30 seconds** in formats including WebM, WAV, MP3, M4A, OGG and FLAC. The UI enforces the 30-second cap and a 15 MB upload limit.
+### API routes
+
+| Route | Method | Input | Output |
+| --- | --- | --- | --- |
+| `/api/transcribe` | POST (multipart) | `file`, `languageCode`, `mode` (`transcribe` \| `translate`) | `transcript`, `languageCode`, `languageProbability`, `requestId` |
+| `/api/digest` | POST (JSON) | `recipientName`, `recipientLanguage`, `notes[]` (`speaker`, `text`, `languageCode`) | `title`, `digest`, `highlights`, `questions`, `scriptEnglish`, `scriptLocalized`, `scriptLanguageCode`, `translated`, request IDs |
+| `/api/speak` | POST (JSON) | `text`, `languageCode` | `audioBase64` (WAV), `mimeType`, `speaker`, `requestId` |
+
+### Limits & safety
+
+- The API key stays on the server (read only in Route Handlers via `SARVAM_API_KEY`); error responses never include it.
+- Saaras REST accepts clips **up to 30 seconds**; the UI caps recording at 30 s and uploads at 15 MB. Server accepts up to 8 notes, 1,800 characters each, 6,000 characters total.
+- Bulbul receives up to 2,400 characters per request; Mayura receives up to 1,000 characters, so the spoken script is trimmed to fit at sentence boundaries.
+- Audio is never written to disk by the app. Notes and generated audio live only in the browser tab; refreshing clears them.
+- If Mayura fails, the digest still returns in English with a visible notice and is voiced in English rather than failing the whole loop.
 
 ## Project structure
 
@@ -88,26 +129,42 @@ Next.js Route Handler  ──►  SarvamAIClient.speechToText.transcribe()
 awaaz/
 ├─ src/
 │  ├─ app/
-│  │  ├─ api/transcribe/route.ts   # Server-side Sarvam Saaras call
-│  │  ├─ globals.css               # Tailwind v4 + theme
-│  │  ├─ layout.tsx                # Metadata + fonts
-│  │  └─ page.tsx                  # Landing page
-│  └─ components/
-│     └─ TranscribeStudio.tsx      # Record / upload / transcript UI
-├─ .env.example                    # Safe template (no secrets)
-├─ ROADMAP.md                      # 5-day build plan
+│  │  ├─ api/
+│  │  │  ├─ transcribe/route.ts   # Saaras v4 speech-to-text (+ translate mode)
+│  │  │  ├─ digest/route.ts       # Sarvam 105B digest + Mayura translation
+│  │  │  └─ speak/route.ts        # Bulbul v4 Flash speech
+│  │  ├─ transcribe/page.tsx      # Day 1 single-note transcriber
+│  │  ├─ globals.css              # Tailwind v4 + theme
+│  │  ├─ layout.tsx               # Metadata + fonts
+│  │  └─ page.tsx                 # Family digest landing page
+│  ├─ components/
+│  │  ├─ FamilyDigestStudio.tsx   # Multi-note → digest → voice UI
+│  │  └─ TranscribeStudio.tsx     # Single-note recorder UI
+│  └─ lib/
+│     ├─ languages.ts             # 10 Indian languages + English, speaker personas
+│     └─ sarvam-server.ts         # Shared SDK client + friendly error mapping
+├─ .env.example                   # Safe template (no secrets)
+├─ ROADMAP.md                     # Build plan + scoring tracker
 └─ README.md
 ```
 
+## Deploy on Vercel
+
+1. Push this repo to GitHub (already at `Ajay-Pujari/awaaz`).
+2. In Vercel: **Add New → Project → Import** `Ajay-Pujari/awaaz`.
+3. Under **Environment Variables**, add `SARVAM_API_KEY` with your Sarvam key (Production, Preview, Development).
+4. Deploy, open the live URL, and run the full loop once on a phone.
+5. Replace the **Live app** link at the top of this README with the Vercel URL.
+
 ## Roadmap
 
-- [x] **Day 1 — Started:** public repo, Saaras v4 voice note → transcript slice.
-- [ ] **Day 2 — Core loop:** Saaras + Sarvam 105B digest + Bulbul spoken digest in the recipient's language; family invite codes.
-- [ ] **Day 3 — Live:** deploy, demo family, share post #1.
-- [ ] **Day 4 — Polish:** reply flow, demo video, README polish, feedback form, share post #2.
+- [x] **Day 1 — Started:** public repo, Saaras v4 voice note → transcript.
+- [x] **Day 2 — Core loop:** Saaras translate + Sarvam 105B digest + Mayura translation + Bulbul voice in 10 Indian languages + English.
+- [ ] **Day 3 — Live:** deploy on Vercel, demo family, demo video, daily update.
+- [ ] **Day 4 — Depth:** family circle / saved digests, extra Sarvam product depth, README polish.
 - [ ] **Day 5 — Submit:** final checks and submission.
 
-See [ROADMAP.md](./ROADMAP.md) for details.
+See [ROADMAP.md](./ROADMAP.md) for the scoring plan.
 
 ## License
 

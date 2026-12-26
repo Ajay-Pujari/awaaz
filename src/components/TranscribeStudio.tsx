@@ -25,6 +25,7 @@ const LANGUAGES = [
   { code: "ml-IN", label: "Malayalam" },
   { code: "gu-IN", label: "Gujarati" },
   { code: "pa-IN", label: "Punjabi" },
+  { code: "od-IN", label: "Odia" },
   { code: "en-IN", label: "English (India)" },
 ] as const;
 
@@ -453,7 +454,7 @@ export default function TranscribeStudio() {
                       Tap to record a voice note
                     </p>
                     <p className="mt-1 text-sm leading-relaxed text-stone-600">
-                      Up to 30 seconds. Speak in any of 23 Indian languages or English.
+                      Up to 30 seconds. Pick any of 10 Indian languages + English, or leave Auto-detect on.
                     </p>
                   </>
                 )}

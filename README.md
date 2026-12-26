@@ -7,6 +7,7 @@ Awaaz helps families stay close across distances and languages. Members send voi
 - **Live app:** https://awaaz-chi-dun.vercel.app
 - **Demo video:** _recording Dec 26 — add the link here once published_
 - **Launch post (LinkedIn):** https://www.linkedin.com/posts/ajay-pujari-55913b378_sarvamyearendhackathon-voiceai-indianlanguages-share-7542659158970548225-dht7/
+- **Day 3 post (X):** https://x.com/ajaypujari0/status/2136906897206989068
 - **Repo:** https://github.com/Ajay-Pujari/awaaz
 
 <p align="center">

@@ -64,7 +64,8 @@
 - [x] Deploy verified on live https://awaaz-chi-dun.vercel.app (Vercel auto-deploy of `cc3acbc`): Prism triage normal 2.6% vs urgent 97.2% urgent; `/api/reply` auto-detect Tamil → Hindi + Bulbul voice 200; full Playwright UI flow (roster → note → digest → reply → reload → replay → invite join in a fresh context) passes with zero console errors.
 - [x] Sent "Send an update" form (~00:45 IST, Dec 27): registered email, Ajay Pujari, team Lucky's Logic, repo `https://github.com/Ajay-Pujari/awaaz`, live `https://awaaz-chi-dun.vercel.app`, products **Sarvam 105B, Sarvam Prism, Saaras, Bulbul, Mayura / Sarvam Translate** (5) → "We've got your update", pending review (reviews resume 8 AM IST Dec 27). Demo video and Discord left blank (not available yet).
 - Leaderboard at ~00:50 IST Dec 27 (before review): 137 pts · rank 688 · Building · 4 products · 2 build days · 0 approved posts (Day 3 update, Prism, LinkedIn post and feedback are pending).
-- [ ] Post 5 more (before 12 AM IST) tagging `@SarvamAI`, `@SarvamForDevs`, `#SarvamYearEndHackathon`; submit each via Add a social post.
+- [x] **X post** published from @ajaypujari0 with a Day 3 screenshot of the digest + reply panel: https://x.com/ajaypujari0/status/2136906897206989068 (`@SarvamAI`, `@SarvamForDevs`, `#SarvamYearEndHackathon`) + submitted via Add a social post → "We've got your post", pending review (+4).
+- [ ] Post 4 more today (up to 5 posts/day count; X is the only logged-in channel right now) tagging `@SarvamAI`, `@SarvamForDevs`, `#SarvamYearEndHackathon`; submit each via Add a social post.
 - [ ] Morning/evening scheduled digest reminder — still concept only, not built (skipped for now).
 - [ ] Demo video still pending (carried from Day 2).
 

@@ -1,11 +1,52 @@
 "use client";
 
-import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ChangeEvent,
+} from "react";
+import FamilyCircle from "@/components/FamilyCircle";
+import SavedDigests from "@/components/SavedDigests";
+import VoiceReplyPanel from "@/components/VoiceReplyPanel";
 import {
   NOTE_LANGUAGE_OPTIONS,
   RECIPIENT_LANGUAGES,
+  getLanguage,
   getLanguageLabel,
 } from "@/lib/languages";
+import type {
+  DigestResult,
+  DigestTriage,
+  FamilyMember,
+  FamilyRoster,
+  SavedReply,
+} from "@/lib/awaaz-types";
+import {
+  DEFAULT_ROSTER,
+  MAX_ROSTER_MEMBERS,
+  MAX_SAVED_DIGESTS,
+  acceptPendingInvite,
+  dismissPendingInvite,
+  getDigestsServerSnapshot,
+  getDigestsSnapshot,
+  getPendingInviteServerSnapshot,
+  getPendingInviteSnapshot,
+  getRosterServerSnapshot,
+  getRosterSnapshot,
+  makeId,
+  subscribeDigests,
+  subscribePendingInvite,
+  subscribeRoster,
+  writeDigests,
+  writeRoster,
+} from "@/lib/awaaz-store";
+import {
+  base64ToBlob,
+  formatTime,
+  pickSupportedMimeType,
+} from "@/lib/audio-utils";
 
 const MAX_SECONDS = 30;
 const MAX_NOTES = 6;
@@ -19,21 +60,24 @@ type DigestNote = {
   requestId: string | null;
 };
 
-type DigestResult = {
+/** Raw shape returned by POST /api/digest before the browser adds its own fields. */
+type DigestApiResponse = {
   title: string;
   digest: string;
-  highlights: string[];
-  questions: string[];
+  highlights?: string[];
+  questions?: string[];
   scriptEnglish: string;
   scriptLocalized: string;
   scriptLanguageCode: string;
   languageCode: string;
   languageLabel: string;
   languageNativeLabel: string;
-  translated: boolean;
-  translateWarning: string | null;
-  chatRequestId: string | null;
-  translateRequestId: string | null;
+  translated?: boolean;
+  translateWarning?: string | null;
+  triage?: DigestTriage | null;
+  chatRequestId?: string | null;
+  translateRequestId?: string | null;
+  error?: string;
 };
 
 type AudioResult = {
@@ -48,30 +92,16 @@ type DraftAudio = {
   url: string;
 };
 
-function formatTime(totalSeconds: number) {
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
-}
-
-function pickSupportedMimeType(): string | undefined {
-  if (typeof MediaRecorder === "undefined") return undefined;
-  const candidates = [
-    "audio/webm;codecs=opus",
-    "audio/webm",
-    "audio/mp4",
-    "audio/ogg;codecs=opus",
-  ];
-  return candidates.find((type) => MediaRecorder.isTypeSupported(type));
-}
-
-function base64ToBlob(base64: string, mimeType: string): Blob {
-  const binary = window.atob(base64);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index);
+/** The family who sent the notes: the first known note language, else the first member, else Hindi. */
+function pickSenderLanguage(notes: DigestNote[], roster: FamilyRoster): string {
+  for (const note of notes) {
+    if (note.languageCode && getLanguage(note.languageCode)) {
+      return note.languageCode;
+    }
   }
-  return new Blob([bytes], { type: mimeType });
+  const memberLanguage = roster.members[0]?.languageCode;
+  if (memberLanguage && getLanguage(memberLanguage)) return memberLanguage;
+  return "hi-IN";
 }
 
 function MicIcon() {
@@ -133,9 +163,10 @@ function Spinner({ className = "h-4 w-4" }: { className?: string }) {
 
 const PIPELINE = [
   { step: "1 · Listens", product: "Saaras v4", tone: "bg-emerald-500" },
-  { step: "2 · Digests", product: "Sarvam 105B", tone: "bg-indigo-500" },
-  { step: "3 · Translates", product: "Mayura", tone: "bg-amber-500" },
-  { step: "4 · Speaks", product: "Bulbul v4 Flash", tone: "bg-rose-500" },
+  { step: "2 · Triages", product: "Sarvam Prism", tone: "bg-fuchsia-500" },
+  { step: "3 · Digests", product: "Sarvam 105B", tone: "bg-indigo-500" },
+  { step: "4 · Translates", product: "Mayura", tone: "bg-amber-500" },
+  { step: "5 · Speaks", product: "Bulbul v4 Flash", tone: "bg-rose-500" },
 ] as const;
 
 export default function FamilyDigestStudio() {
@@ -161,6 +192,26 @@ export default function FamilyDigestStudio() {
   const [showEnglish, setShowEnglish] = useState(false);
   const [copied, setCopied] = useState(false);
 
+  // The family circle and saved digests live in this browser only. Reading them
+  // through useSyncExternalStore keeps the server render empty and hydrates
+  // from localStorage without a mismatch.
+  const storedRoster = useSyncExternalStore(
+    subscribeRoster,
+    getRosterSnapshot,
+    getRosterServerSnapshot,
+  );
+  const roster: FamilyRoster = storedRoster ?? DEFAULT_ROSTER;
+  const pendingInvite = useSyncExternalStore(
+    subscribePendingInvite,
+    getPendingInviteSnapshot,
+    getPendingInviteServerSnapshot,
+  );
+  const savedDigests = useSyncExternalStore(
+    subscribeDigests,
+    getDigestsSnapshot,
+    getDigestsServerSnapshot,
+  );
+
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
@@ -168,6 +219,7 @@ export default function FamilyDigestStudio() {
   const secondsRef = useRef(0);
   const draftUrlRef = useRef<string | null>(null);
   const resultAudioUrlRef = useRef<string | null>(null);
+  const resultPanelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     return () => {
@@ -186,6 +238,8 @@ export default function FamilyDigestStudio() {
     (language) => language.code === recipientLanguage,
   );
   const recipientDisplay = recipientName.trim() || "your family";
+  const digestRecipient =
+    digest?.recipientName.trim() || recipientDisplay;
 
   function clearResult() {
     setDigest(null);
@@ -198,6 +252,87 @@ export default function FamilyDigestStudio() {
       resultAudioUrlRef.current = null;
     }
     setAudio(null);
+  }
+
+  function handleFamilyNameChange(name: string) {
+    writeRoster({ ...roster, familyName: name.slice(0, 30) });
+  }
+
+  function handleAddMember(name: string, languageCode: string) {
+    if (roster.members.length >= MAX_ROSTER_MEMBERS) return;
+    if (
+      roster.members.some(
+        (member) => member.name.toLowerCase() === name.toLowerCase(),
+      )
+    ) {
+      return;
+    }
+    writeRoster({
+      ...roster,
+      members: [...roster.members, { id: makeId(), name, languageCode }],
+    });
+  }
+
+  function handleRemoveMember(id: string) {
+    writeRoster({
+      ...roster,
+      members: roster.members.filter((member) => member.id !== id),
+    });
+  }
+
+  function handleSpeakAs(member: FamilyMember) {
+    if (isBusy || isRecording) return;
+    setSpeakerName(member.name);
+    setSpokenLanguage(member.languageCode);
+    setComposerError(null);
+  }
+
+  function handleListenAs(member: FamilyMember) {
+    if (isBusy || isRecording) return;
+    setRecipientName(member.name);
+    setRecipientLanguage(member.languageCode);
+    clearResult();
+  }
+
+  function handleAcceptInvite() {
+    acceptPendingInvite();
+  }
+
+  function handleDismissInvite() {
+    dismissPendingInvite();
+  }
+
+  async function handleOpenSaved(entry: DigestResult) {
+    if (isBusy || isRecording) return;
+    setRecipientName(entry.recipientName);
+    setRecipientLanguage(entry.languageCode);
+    setError(null);
+    setShowEnglish(false);
+    setCopied(false);
+    setDigest(entry);
+    window.setTimeout(() => {
+      resultPanelRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }, 80);
+    await speakDigest(entry);
+  }
+
+  function handleDeleteSaved(id: string) {
+    writeDigests(savedDigests.filter((entry) => entry.id !== id));
+  }
+
+  function handleReplySaved(reply: SavedReply) {
+    const currentDigest = digest;
+    if (!currentDigest) return;
+    const replies = [...currentDigest.replies, reply];
+    setDigest({ ...currentDigest, replies });
+    writeDigests(
+      savedDigests.map((entry) =>
+        entry.id === currentDigest.id ? { ...entry, replies } : entry,
+      ),
+    );
   }
 
   function clearDraftAudio() {
@@ -480,14 +615,19 @@ export default function FamilyDigestStudio() {
     }
     setAudio(null);
 
+    const listenerName = recipientName.trim();
+    const familyName = roster.familyName.trim();
+    const senderLanguageCode = pickSenderLanguage(notes, roster);
+
     let nextDigest: DigestResult | null = null;
     try {
       const response = await fetch("/api/digest", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          recipientName: recipientName.trim(),
+          recipientName: listenerName,
           recipientLanguage,
+          familyName,
           notes: notes.map((note) => ({
             speaker: note.speaker,
             text: note.transcript,
@@ -496,7 +636,7 @@ export default function FamilyDigestStudio() {
         }),
       });
       const data = (await response.json().catch(() => null)) as
-        | (DigestResult & { error?: string })
+        | DigestApiResponse
         | null;
 
       if (!response.ok) {
@@ -509,8 +649,32 @@ export default function FamilyDigestStudio() {
         throw new Error("The server returned an empty digest. Please try again.");
       }
 
-      nextDigest = data;
-      setDigest(data);
+      const entry: DigestResult = {
+        id: makeId(),
+        createdAt: new Date().toISOString(),
+        recipientName: listenerName,
+        familyName,
+        title: data.title || "A family update",
+        digest: data.digest || "",
+        highlights: Array.isArray(data.highlights) ? data.highlights : [],
+        questions: Array.isArray(data.questions) ? data.questions : [],
+        scriptEnglish: data.scriptEnglish || data.scriptLocalized,
+        scriptLocalized: data.scriptLocalized,
+        scriptLanguageCode: data.scriptLanguageCode,
+        languageCode: data.languageCode,
+        languageLabel: data.languageLabel,
+        languageNativeLabel: data.languageNativeLabel,
+        translated: data.translated === true,
+        translateWarning: data.translateWarning ?? null,
+        triage: data.triage ?? null,
+        chatRequestId: data.chatRequestId ?? null,
+        translateRequestId: data.translateRequestId ?? null,
+        replies: [],
+        senderLanguageCode,
+      };
+      nextDigest = entry;
+      setDigest(entry);
+      writeDigests([entry, ...savedDigests].slice(0, MAX_SAVED_DIGESTS));
     } catch (err) {
       setError(
         err instanceof Error
@@ -558,11 +722,11 @@ export default function FamilyDigestStudio() {
         </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          4 Sarvam products
+          5 Sarvam products
         </span>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
         {PIPELINE.map((item) => (
           <div
             key={item.product}
@@ -578,6 +742,23 @@ export default function FamilyDigestStudio() {
           </div>
         ))}
       </div>
+
+      <FamilyCircle
+        roster={roster}
+        pendingInvite={pendingInvite}
+        speakerName={speakerName}
+        spokenLanguage={spokenLanguage}
+        recipientName={recipientName}
+        recipientLanguage={recipientLanguage}
+        disabled={isBusy || isRecording}
+        onFamilyNameChange={handleFamilyNameChange}
+        onAddMember={handleAddMember}
+        onRemoveMember={handleRemoveMember}
+        onSpeakAs={handleSpeakAs}
+        onListenAs={handleListenAs}
+        onAcceptInvite={handleAcceptInvite}
+        onDismissInvite={handleDismissInvite}
+      />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.02fr_1fr]">
         {/* LEFT: collect notes + choose listener */}
@@ -887,7 +1068,7 @@ export default function FamilyDigestStudio() {
             {isDigesting ? (
               <>
                 <Spinner />
-                105B + Mayura are making the digest…
+                Prism + 105B + Mayura are making the digest…
               </>
             ) : isSpeaking ? (
               <>
@@ -909,13 +1090,17 @@ export default function FamilyDigestStudio() {
           ) : null}
 
           <p className="mt-3 text-xs leading-relaxed text-stone-500">
-            Saaras → Sarvam 105B → Mayura → Bulbul v4 Flash. Notes and audio stay
-            in this tab; this demo saves nothing on the server.
+            Saaras → Prism → 105B → Mayura → Bulbul. Notes and audio are never
+            stored on the server; your family circle and saved digests stay in
+            this browser.
           </p>
         </div>
 
         {/* RIGHT: digest + spoken audio */}
-        <div className="flex min-h-[28rem] flex-col rounded-2xl border border-stone-200 bg-white p-5 sm:p-6">
+        <div
+          ref={resultPanelRef}
+          className="flex min-h-[28rem] flex-col rounded-2xl border border-stone-200 bg-white p-5 sm:p-6"
+        >
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-stone-500">
               The family digest
@@ -935,7 +1120,8 @@ export default function FamilyDigestStudio() {
                 <div className="h-4 w-4/5 animate-pulse rounded bg-stone-100" />
                 <div className="h-4 w-3/5 animate-pulse rounded bg-stone-100" />
                 <p className="pt-2 text-sm text-stone-500">
-                  Sarvam 105B is weaving the notes into one warm update…
+                  Sarvam Prism is reading the room while Sarvam 105B weaves the
+                  notes into one warm update…
                 </p>
                 <p className="text-xs text-stone-400">
                   Then Mayura translates it for {recipientDisplay}.
@@ -949,8 +1135,37 @@ export default function FamilyDigestStudio() {
                   </h3>
                 </div>
                 <p className="mt-1 text-xs text-stone-500">
-                  For {recipientDisplay}
+                  For {digestRecipient}
+                  {digest.familyName.trim()
+                    ? ` · from ${digest.familyName.trim()}`
+                    : ""}
                 </p>
+
+                {digest.triage ? (
+                  <div
+                    className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[11px]"
+                    title="Sarvam Prism read the notes before 105B wrote the digest. Probabilities are calibrated, not certain."
+                  >
+                    <span className="inline-flex items-center gap-1 rounded-full bg-fuchsia-50 px-2.5 py-1 font-semibold text-fuchsia-900 ring-1 ring-inset ring-fuchsia-200">
+                      <span className="h-1.5 w-1.5 rounded-full bg-fuchsia-500" />
+                      Prism read: {digest.triage.toneLabel}
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-1 font-semibold ${
+                        digest.triage.urgent
+                          ? "bg-red-100 text-red-800"
+                          : "bg-stone-100 text-stone-700"
+                      }`}
+                    >
+                      {digest.triage.urgent ? "Urgent" : "Not urgent"} ·{" "}
+                      {Math.round(digest.triage.urgentProbability * 100)}%
+                    </span>
+                    <span className="rounded-full bg-stone-100 px-2.5 py-1 font-medium text-stone-700">
+                      Care: {digest.triage.careLabel} ({digest.triage.careScore.toFixed(1)}/
+                      {digest.triage.careMax})
+                    </span>
+                  </div>
+                ) : null}
 
                 <p
                   lang={digest.scriptLanguageCode}
@@ -1074,8 +1289,16 @@ export default function FamilyDigestStudio() {
                   )}
                 </div>
 
+                <VoiceReplyPanel
+                  key={digest.id}
+                  digest={digest}
+                  replies={digest.replies}
+                  disabled={isBusy || isRecording}
+                  onReplySaved={handleReplySaved}
+                />
+
                 <p className="mt-4 text-[11px] leading-relaxed text-stone-400">
-                  Saaras v4 → Sarvam 105B → Mayura → Bulbul v4 Flash
+                  Saaras v4 → Sarvam Prism → Sarvam 105B → Mayura → Bulbul v4 Flash
                   {digest.chatRequestId
                     ? ` · 105B request: ${digest.chatRequestId}`
                     : ""}
@@ -1090,13 +1313,22 @@ export default function FamilyDigestStudio() {
                   loud.
                 </p>
                 <p className="mt-1 text-xs">
-                  Add voice notes on the left, then press Create.
+                  Add voice notes on the left, then press Create. After that,{" "}
+                  {digestRecipient} can reply by voice.
                 </p>
               </div>
             )}
           </div>
         </div>
       </div>
+
+      <SavedDigests
+        digests={savedDigests}
+        activeId={digest?.id ?? null}
+        busy={isBusy || isRecording}
+        onOpen={handleOpenSaved}
+        onDelete={handleDeleteSaved}
+      />
     </section>
   );
 }

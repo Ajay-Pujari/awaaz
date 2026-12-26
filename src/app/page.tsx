@@ -11,20 +11,27 @@ const PIPELINE_STEPS = [
   },
   {
     step: "02",
+    product: "Sarvam Prism",
+    title: "Reads the room first",
+    body: "Before a word is written, Prism weighs how urgent the notes are, the tone of the news, and how much care the listener needs.",
+    tone: "text-fuchsia-700",
+  },
+  {
+    step: "03",
     product: "Sarvam 105B",
     title: "Weaves one warm digest",
     body: "Sarvam 105B reads every note and writes one short, caring family update — plus questions to ask next.",
     tone: "text-indigo-700",
   },
   {
-    step: "03",
+    step: "04",
     product: "Mayura",
-    title: "Translates it for the listener",
+    title: "Translates for the listener",
     body: "The digest is translated into the language the listener hears best — written in its own native script.",
     tone: "text-amber-700",
   },
   {
-    step: "04",
+    step: "05",
     product: "Bulbul v4 Flash",
     title: "Speaks it aloud",
     body: "Bulbul reads the digest in a warm, natural voice, so grandparents can simply press play and listen.",
@@ -44,9 +51,9 @@ const WHY_CARDS = [
     body: "Send notes in any Indian language. Your family gets one short digest, translated and spoken aloud in the listener's own language.",
   },
   {
-    tag: "Next up",
-    title: "Family circle & replies",
-    body: "Invite codes, saved families, and a voice reply that flows back through the same Saaras → 105B → Mayura → Bulbul loop.",
+    tag: "Now in Awaaz",
+    title: "Family circle, replays & voice replies",
+    body: "Build your family circle once, replay any saved digest, and let the listener answer back by voice — carried into the family's language and spoken aloud.",
   },
 ];
 
@@ -90,7 +97,7 @@ export default function Home() {
         <section className="mx-auto max-w-3xl text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50/80 px-3 py-1 text-xs font-semibold text-indigo-800">
             <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
-            Day 2 · Family voice digest is live
+            Day 3 · Family circle, voice replies &amp; saved digests
           </span>
           <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-stone-900 sm:text-5xl">
             Distance fades when family{" "}
@@ -98,18 +105,18 @@ export default function Home() {
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-relaxed text-stone-600 sm:text-lg">
             Everyone&apos;s voice notes become one warm daily digest — translated
-            and spoken aloud in the language your family hears best. No typing,
-            no reading, no language barrier.
+            and spoken aloud in the language your family hears best. Then they
+            answer back by voice, in their own language.
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs font-medium text-stone-600">
             <span className="rounded-full border border-stone-200 bg-white/70 px-3 py-1 backdrop-blur">
               10 Indian languages + English
             </span>
             <span className="rounded-full border border-stone-200 bg-white/70 px-3 py-1 backdrop-blur">
-              4 Sarvam products in one loop
+              5 Sarvam products in one loop
             </span>
             <span className="rounded-full border border-stone-200 bg-white/70 px-3 py-1 backdrop-blur">
-              Up to 6 voice notes per digest
+              Voice replies + saved replays
             </span>
           </div>
         </section>
@@ -118,16 +125,16 @@ export default function Home() {
           <FamilyDigestStudio />
         </div>
 
-        <section className="mx-auto mt-14 w-full max-w-4xl">
+        <section className="mx-auto mt-14 w-full max-w-5xl">
           <div className="text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-700">
               How the loop works
             </p>
             <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-stone-900">
-              Four Sarvam products, one family moment
+              Five Sarvam products, one family moment
             </h2>
           </div>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {PIPELINE_STEPS.map((item) => (
               <div
                 key={item.product}

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import type { SarvamAI } from "sarvamai";
+import type { SarvamAI, SarvamAIClient } from "sarvamai";
 import { getLanguage, getLanguageLabel } from "@/lib/languages";
 import {
   getSarvamClient,
@@ -47,6 +47,138 @@ type DigestDraft = {
   highlights: string[];
   questions: string[];
 };
+
+type TriageTone = "good_news" | "care" | "plans" | "everyday";
+
+type DigestTriage = {
+  urgent: boolean;
+  urgentProbability: number;
+  tone: TriageTone;
+  toneLabel: string;
+  toneProbability: number;
+  careScore: number;
+  careLabel: string;
+  careMax: number;
+  model: "sarvam-prism";
+};
+
+const TONE_LABELS: Record<TriageTone, string> = {
+  good_news: "Good news",
+  care: "Needs care",
+  plans: "Plans & visits",
+  everyday: "Everyday update",
+};
+
+const CARE_CRITERIA = [
+  "Just a quick update",
+  "A warm check-in",
+  "Needs a caring follow-up",
+];
+
+/** Prism probabilities are calibrated, not certain: 0.75 keeps medicine reminders and normal checkups out of the urgent lane. */
+const URGENT_THRESHOLD = 0.75;
+
+function toProbability(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value)) return 0;
+  return Math.min(1, Math.max(0, value));
+}
+
+/**
+ * Sarvam Prism (Decisions API) reads the notes before 105B writes the digest.
+ * One call answers three typed questions with calibrated probabilities:
+ * is anything urgent (noul), what is the dominant tone (choice), and how
+ * much care does the listener need (score)? Returns null if Prism is
+ * unavailable so the digest can still be written.
+ */
+async function runPrismTriage(
+  client: SarvamAIClient,
+  notes: IncomingNote[],
+): Promise<DigestTriage | null> {
+  const state = notes
+    .map((note, index) => `${index + 1}. ${note.speaker}: ${note.text}`)
+    .join("\n");
+
+  try {
+    const result = await client.decisions.create({
+      model: "sarvam-prism",
+      state,
+      questions: {
+        urgent: {
+          type: "noul",
+          instructions:
+            "Does any note share news that needs the listener's attention today — an accident, a fall, a hospital visit, or a health problem that is new or worse today?",
+          criteria: {
+            true: "An accident, fall, hospital visit, or a new or worsening health problem is mentioned",
+            false:
+              "Routine family updates, good news, everyday plans, or ordinary medicine and appointment reminders only",
+          },
+        },
+        tone: {
+          type: "choice",
+          instructions: "What best describes the main news in these notes?",
+          criteria: {
+            good_news:
+              "Achievements, celebrations, arrivals, recovery, or good health",
+            care: "A health worry, medicine, checkup result, or wellbeing concern",
+            plans: "Travel, visits, timings, phone calls, or logistics",
+            everyday: "Ordinary daily updates with no strong emotion",
+          },
+        },
+        care: {
+          type: "score",
+          instructions:
+            "How much care and reassurance should the digest offer the listener?",
+          criteria: CARE_CRITERIA,
+        },
+      },
+    });
+
+    const urgentAnswer = result.answers?.urgent;
+    const toneAnswer = result.answers?.tone;
+    const careAnswer = result.answers?.care;
+    if (!urgentAnswer || urgentAnswer.type !== "noul") return null;
+    if (!toneAnswer || toneAnswer.type !== "choice") return null;
+    if (!careAnswer || careAnswer.type !== "score") return null;
+
+    const urgentProbability = toProbability(urgentAnswer.noul);
+    const tone = (Object.keys(TONE_LABELS) as TriageTone[]).includes(
+      toneAnswer.choice as TriageTone,
+    )
+      ? (toneAnswer.choice as TriageTone)
+      : "everyday";
+
+    const toneProbabilities = toneAnswer.probabilities ?? {};
+    const toneProbability = toProbability(toneProbabilities[tone]);
+
+    const rawCareScore =
+      typeof careAnswer.score === "number" && Number.isFinite(careAnswer.score)
+        ? careAnswer.score
+        : 1;
+    const careMax = CARE_CRITERIA.length - 1;
+    const careScore = Math.min(careMax, Math.max(0, rawCareScore));
+    const careLevel = Math.round(careScore);
+    const legend = careAnswer.legend ?? {};
+    const careLabel =
+      typeof legend[String(careLevel)] === "string" && legend[String(careLevel)]
+        ? legend[String(careLevel)]
+        : (CARE_CRITERIA[careLevel] ?? CARE_CRITERIA[1]);
+
+    return {
+      urgent: urgentProbability >= URGENT_THRESHOLD,
+      urgentProbability,
+      tone,
+      toneLabel: TONE_LABELS[tone],
+      toneProbability,
+      careScore,
+      careLabel,
+      careMax,
+      model: "sarvam-prism",
+    };
+  } catch (error) {
+    console.error("[digest] Prism triage failed (continuing without it):", error);
+    return null;
+  }
+}
 
 function tidy(text: string): string {
   return text.replace(/[ \t]+/g, " ").replace(/\s*\n+\s*/g, " ").trim();
@@ -247,11 +379,25 @@ export async function POST(request: Request) {
     })
     .join("\n\n");
 
+  const triage = await runPrismTriage(client, notes);
+  const triageGuidance = triage
+    ? `\nPrism triage (calibrated signals, not facts to mention): ${triage.urgent ? "URGENT" : "not urgent"} (${Math.round(triage.urgentProbability * 100)}% urgent); dominant tone: ${triage.toneLabel} (${Math.round(triage.toneProbability * 100)}%); listener care level: ${triage.careScore.toFixed(1)}/${triage.careMax} (${triage.careLabel}). ${
+        triage.urgent
+          ? "Lead the digest with the urgent update, keep the tone calm and caring, and end with one practical question about it."
+          : triage.careScore >= 1.5 || triage.tone === "care"
+            ? "Keep the tone gentle and reassuring, and include one caring follow-up question."
+            : triage.tone === "good_news"
+              ? "Keep the tone warm and celebratory."
+              : "Keep the tone warm and natural."
+      }`
+    : "";
+
   const userPrompt = `Listener: ${recipientName || "the family"} (will hear the digest in ${language.label})
 Family: ${familyName || "our family"}
 
 Voice notes:
 ${noteLines}
+${triageGuidance}
 
 Write the JSON digest now.`;
 
@@ -333,6 +479,7 @@ Write the JSON digest now.`;
     languageNativeLabel: language.nativeLabel,
     translated,
     translateWarning,
+    triage,
     chatRequestId: completion.id ?? null,
     translateRequestId,
   });

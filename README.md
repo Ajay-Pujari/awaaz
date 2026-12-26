@@ -6,7 +6,12 @@ Awaaz helps families stay close across distances and languages. Members send voi
 
 - **Live app:** https://awaaz-chi-dun.vercel.app
 - **Demo video:** _recording Dec 26 — add the link here once published_
+- **Launch post (LinkedIn):** https://www.linkedin.com/posts/ajay-pujari-55913b378_sarvamyearendhackathon-voiceai-indianlanguages-share-7542659158970548225-dht7/
 - **Repo:** https://github.com/Ajay-Pujari/awaaz
+
+<p align="center">
+  <img src="marketing/linkedin-card.png" alt="Awaaz promo card — voice notes go in, one warm voice digest comes out" width="460" />
+</p>
 
 ## What works today (Day 2)
 

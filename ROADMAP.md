@@ -19,6 +19,7 @@
 | **Feedback form** | 10 once | https://tally.so/r/EqK2bo — use the email registered on Luma. |
 
 **Where Ajay stood after Day 1:** 74 → Stage Started 10 · Saaras 10 · Streak 5 · 10 languages + README 25 · Project score 24/50 · Posts 0 · Feedback 0.
+**Where Ajay stood after Day 2 (11:50 pm IST, Dec 26):** 137 pts · rank 674 · Stage Building · 4 products (Sarvam 105B, Saaras, Bulbul, Mayura) · 2 build days · 0 approved posts yet. LinkedIn launch post (+4) and Tally feedback (+10) submitted, pending review from 8 AM IST Dec 27.
 **Where Shambhavi stood after Day 2:** 249 → Building 30 · 11 products 70 · Streak 10 · 10 languages + live + demo + README 45 · Project score 44/50 · 10 approved posts 40 · Feedback 10.
 
 ## Gap → what closes it
@@ -38,7 +39,7 @@
 - [x] Record/upload ≤30 s audio → `/api/transcribe` → Saaras v4 transcript, live-tested with real key.
 - [x] Pushed public repo (`8a1c59b`), stage **Started** claimed on leaderboard (74 pts).
 
-## Day 2 — Dec 26 — Core loop + Building push (in progress)
+## Day 2 — Dec 26 — Core loop + Building push ✅
 - [x] Multi-note **Family Digest Studio** at `/` (record/upload up to 6 notes, speaker labels, per-note language).
 - [x] Saaras v4 `mode: "translate"` for every note; added Odia (`od-IN`) → all 10 Indian languages + English.
 - [x] `/api/digest`: **Sarvam 105B** (`sarvam-105b`, JSON mode) writes title, digest, highlights, questions.
@@ -47,19 +48,24 @@
 - [x] End-to-end test in all 11 languages with real API (all 200 OK); `npm run build` + `npm run lint` pass.
 - [x] README + ROADMAP updated for Day 2; commit + push (streak day 2).
 - [x] **Deploy to Vercel:** live at https://awaaz-chi-dun.vercel.app — add `SARVAM_API_KEY` in Vercel env vars and redeploy to activate APIs, then re-test the full loop.
-- [ ] **Submit Update form** with live URL + products used → claim **Building** (+20).
+- [x] **Submit Update form** with live URL + products used → leaderboard shows **Building** (137 pts, 4 products reviewed).
+- [x] **LinkedIn launch post** published (`@SarvamAI`, `@SarvamForDevs`, `#SarvamYearEndHackathon`) + submitted via Add a social post → pending review (+4).
+- [x] **Fill feedback form** https://tally.so/r/EqK2bo with the Luma email → submitted (pending review, +10).
 - [ ] **Record 60–90 s demo video** (phone or screen: 2 notes → digest → Hindi/Tamil audio) and add to update (+10).
-- [ ] **Post on 5 channels** tagging `@SarvamAI`, `@SarvamForDevs`, `#SarvamYearEndHackathon`; submit each via Add a social post (+4 each, up to 20).
-- [ ] **Fill feedback form** https://tally.so/r/EqK2bo with the Luma email (+10).
-- [ ] Wait for product re-review (Saaras → 105B → Bulbul → Mayura) to update points from 10 → 35.
+- [ ] **Post on 4 more channels** (X, Instagram, Threads, DEV etc.) tagging `@SarvamAI`, `@SarvamForDevs`, `#SarvamYearEndHackathon`; submit each via Add a social post (+4 each, up to 20/day).
 
-## Day 3 — Dec 27 — Make it a family habit
-- [ ] Family circle: create a family, join by invite code, save members + listener language.
-- [ ] Persist digests (Supabase or lightweight storage) so the listener can replay past updates.
-- [ ] Reply flow: listener records a voice reply → Saaras → translated back to the sender.
-- [ ] Morning/evening scheduled digest reminder concept (even manual "send today's digest" link).
-- [ ] Deploy updated build, post 5 more, keep streak.
-- [ ] Candidate extra product: **Sarvam Prism** (clean up/format transcripts) or **Sarvam Dictate** (typed notes).
+## Day 3 — Dec 27 — Make it a family habit ✅ (code committed `cc3acbc`)
+- [x] **Sarvam Prism triage** in `/api/digest`: `decisions.create({ model: "sarvam-prism" })` with 3 calibrated questions — `urgent` (new/worsening health problem or accident vs routine care), `tone` (good_news / care / plans / everyday), `care` (score 0–2, "Just a quick update" → "Needs a caring follow-up"). Triage shapes the 105B system prompt, returns as `triage`, shows as chips on the digest; Prism failure → `triage: null`, digest continues.
+- [x] **Voice reply loop:** `/api/reply` (multipart `file`, `languageCode`, `targetLanguageCode`) → Saaras v4 `translate` → English → Mayura into the family's language (English fallback + `translateWarning`) → `/api/speak` voices it. `VoiceReplyPanel` records/upload ≤30 s reply, defaults target to the family's language, "Hear it in …" replay, replies saved with the digest.
+- [x] **Family circle** in the browser: family name + up to 10 members (name + language), **Speak / Listen** quick-fill, **Copy invite link** (`/?join=<base64url>`) with join banner on the other device; stored in `localStorage` (`awaaz.roster.v1`), no server.
+- [x] **Saved digests** in the browser (`awaaz.digests.v1`, up to 12): auto-save on create, open & replay, delete, replies kept; hydrated with `useSyncExternalStore` so server render stays clean.
+- [x] Real-key API tests: Prism triage normal vs urgent notes (urgent prob 0.054 vs 0.964; care 0.995 vs 1.225), reply Hindi→Tamil, auto-detect Tamil→Hindi, English, validation (400/422). Local Playwright QA: roster, note upload, digest, reply, replay, reload persistence, invite join in fresh context, malformed invite ignored — zero console errors.
+- [x] `npm run build` + `npm run lint` pass; README + ROADMAP updated for Day 3; commit + push (streak day 3, `cc3acbc`).
+- [x] Deploy verified on live https://awaaz-chi-dun.vercel.app (Vercel auto-deploy of `cc3acbc`): Prism triage normal 2.6% vs urgent 97.2% urgent; `/api/reply` auto-detect Tamil → Hindi + Bulbul voice 200; full Playwright UI flow (roster → note → digest → reply → reload → replay → invite join in a fresh context) passes with zero console errors.
+- [ ] Send "Send an update" form with repo, live URL, products incl. Sarvam Prism, Day 3 notes.
+- [ ] Post 5 more (before 12 AM IST) tagging `@SarvamAI`, `@SarvamForDevs`, `#SarvamYearEndHackathon`; submit each via Add a social post.
+- [ ] Morning/evening scheduled digest reminder — still concept only, not built (skipped for now).
+- [ ] Demo video still pending (carried from Day 2).
 
 ## Day 4 — Dec 28 — Depth + demo
 - [ ] Add 1–2 meaningful Sarvam products (e.g. Token Factory / Voice Agents check-in call / Prism).
@@ -76,15 +82,15 @@
 
 ## Points tracker (projected)
 
-| Area | Max | Now (after Day 1 review) | Target after Day 2 actions | Target Day 5 |
-| --- | --- | --- | --- | --- |
-| Stage | 50 | 10 (Started) | 30 (Building) | 50 (Shipped) |
-| Products | 70 | 10 (Saaras) | 35 (Saaras, 105B, Bulbul, Mayura) | 45–55 |
-| Streak | 40 | 5 | 10 | 40 (5 days + 15 bonus) |
-| Languages + live + demo + README | 45 | 25 | 45 | 45 |
-| Project score | 50 | 24 | 24–40 (re-review) | 44+ |
-| Posts (5/day × 4 × 5 days) | 100 | 0 | 20 | 60–100 |
-| Feedback | 10 | 0 | 10 | 10 |
-| **Total** | **365** | **74** | **174–190** | **294–350** |
+| Area | Max | After Day 1 | After Day 2 (live leaderboard) | Target after Day 3 | Target Day 5 |
+| --- | --- | --- | --- | --- | --- |
+| Stage | 50 | 10 (Started) | 30 (Building) | 30 (Building) | 50 (Shipped) |
+| Products | 70 | 10 (Saaras) | 35 (Saaras, 105B, Bulbul, Mayura) | 40–45 (+ Prism 5) | 50–60 |
+| Streak | 40 | 5 | 10 | 15 | 40 (5 days + 15 bonus) |
+| Languages + live + demo + README | 45 | 25 | 35 + setup (live + README + languages; demo missing) | 35 | 45 (add demo video) |
+| Project score | 50 | 24 | 24–30 (re-review) | 34–40 | 44+ |
+| Posts (5/day × 4 × 5 days) | 100 | 0 | 4 pending (LinkedIn) | 8–20 | 60–100 |
+| Feedback | 10 | 0 | 10 pending | 10 | 10 |
+| **Total** | **365** | **74** | **137** | **~170–185** | **~300–355** |
 
-Daily non-negotiables: **commit before midnight IST**, **post before noon**, **submit each post link**, and keep the live link working.
+Note: the after–Day 2 column is the live leaderboard total (137); the area rows are the visible inputs (products, build days, stage, pending items) and may not add up to the exact total. Daily non-negotiables: **commit before midnight IST**, **post before noon**, **submit each post link**, and keep the live link working.

@@ -13,13 +13,17 @@ Awaaz helps families stay close across distances and languages. Members send voi
   <img src="marketing/linkedin-card.png" alt="Awaaz promo card — voice notes go in, one warm voice digest comes out" width="460" />
 </p>
 
-## What works today (Day 2)
+## What works today (Day 3)
 
+- **Sarvam Prism triage:** before Sarvam 105B writes a word, **Prism** reads three calibrated questions about the family's notes — how urgent they are, what tone the news carries and how much care the listener needs. The read shows on the digest as triage chips and guides the 105B prompt (an urgent note leads with the important news and a "call now" nudge).
 - **Multi-note family studio:** add up to 6 voice notes (record ≤30 s in the browser or upload WAV/MP3/M4A/WebM/OGG), each labelled with who is speaking.
 - **Saaras v4 listens & translates:** every note is spoken in any of **10 Indian languages + English (India)** and comes back as English text for the digest, with the detected language.
 - **Sarvam 105B writes the digest:** a title, a short warm spoken digest, highlights and 2–3 caring questions to ask next.
 - **Mayura translates the digest** into the listener's language (native script, `formal` mode for clean, natural reading; falls back to English with a clear notice if translation fails).
 - **Bulbul v4 Flash voices the digest** with a per-language speaker persona, plays it in the browser, lets you download the WAV or share the text.
+- **Voice reply loop:** the listener answers back by voice — record or upload a reply in their own language (≤30 s). **Saaras** brings it to English, **Mayura** carries it into the family's language and **Bulbul** voices it. Replies are saved with the digest and can be replayed with "Hear it in …".
+- **Family circle (this browser):** add up to 10 family members with the language each speaks, then tap **Speak** or **Listen** on a member to fill the studio in one go. **Copy invite link** packs the circle into a `/?join=…` link so another device can join the same family (kept in that browser's `localStorage`, never on a server).
+- **Saved digests:** every digest is auto-saved on this device (up to 12). Open & replay a past digest in the listener's language, delete it, and keep its replies.
 - **Quick single-note transcriber** at `/transcribe` (Saaras `transcribe` or `translate` mode).
 - **10 Indian languages:** Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia — plus English (India).
 
@@ -27,12 +31,13 @@ Awaaz helps families stay close across distances and languages. Members send voi
 
 | Product | Status | Model / endpoint | What it does in Awaaz |
 | --- | --- | --- | --- |
-| **Saaras v4** — Speech-to-text | ✅ Working | `saaras:v4` via `speechToText.transcribe()` | Turns each voice note into English text (`mode: "translate"`), auto-detecting the spoken language |
-| **Sarvam 105B** — Chat | ✅ Working | `sarvam-105b` via `chat.completionsV2()` (`/v2/chat/completions`) | Reads all notes and writes the warm family digest, highlights and questions as structured JSON |
-| **Mayura** — Translation | ✅ Working | `mayura:v1` via `text.translate()` | Translates the English digest into the listener's chosen language in native script |
-| **Bulbul v4 Flash** — Text-to-speech | ✅ Working | `bulbul:v4-flash` via `textToSpeech.convert()` | Speaks the localized digest aloud with a language-specific speaker persona |
+| **Saaras v4** — Speech-to-text | ✅ Working | `saaras:v4` via `speechToText.transcribe()` | Turns each voice note and each voice reply into English text (`mode: "translate"`), auto-detecting the spoken language |
+| **Sarvam Prism** — Triage / structured read | ✅ Working | `sarvam-prism` via `decisions.create()` | Asks three calibrated questions (urgent people-problem vs routine, tone, care score 0–2) about the notes before 105B writes; guides the prompt and shows on the digest |
+| **Sarvam 105B** — Chat | ✅ Working | `sarvam-105b` via `chat.completionsV2()` (`/v2/chat/completions`) | Reads all notes (and the Prism read) and writes the warm family digest, highlights and questions as structured JSON |
+| **Mayura** — Translation | ✅ Working | `mayura:v1` via `text.translate()` | Translates the English digest into the listener's language, and the listener's reply back into the family's language (native script) |
+| **Bulbul v4 Flash** — Text-to-speech | ✅ Working | `bulbul:v4-flash` via `textToSpeech.convert()` | Speaks the localized digest and the localized voice reply aloud with a language-specific speaker persona |
 
-All four calls go through the official [`sarvamai`](https://www.npmjs.com/package/sarvamai) JavaScript SDK (`1.1.25`) from server-side Route Handlers only.
+All five calls go through the official [`sarvamai`](https://www.npmjs.com/package/sarvamai) JavaScript SDK (`1.1.25`) from server-side Route Handlers only. Prism probabilities are calibrated reads, not facts; if Prism fails the digest still returns without triage.
 
 ## Tech stack
 
@@ -69,10 +74,12 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000), allow microphone access, and:
 
-1. Record or upload a voice note for each family member (e.g. Mummy, Papa, Rohan).
-2. Enter who is listening (e.g. Dadi) and pick their language.
-3. Press **Create digest & voice note** — the digest and spoken audio appear on the right.
-4. Play the audio, download the WAV, or share the digest text.
+1. Build your **family circle** (family name + members and the language each speaks); tap **Speak** or **Listen** on a member to fill the studio in one go. Or tap **Copy invite link** and open the link on another device to carry the circle there.
+2. Record or upload a voice note for each family member (e.g. Mummy, Papa, Rohan) and press **Add this note to the digest**.
+3. Enter who is listening (e.g. Dadi) and pick their language.
+4. Press **Create digest & voice note** — Prism triage chips, the digest and its spoken audio appear on the right (and the digest is saved in this browser for replay).
+5. Play the audio, download the WAV, or share the digest text.
+6. In the **Reply loop** box, record or upload the listener's reply in their language — it comes back localized in the family's language, voiced by Bulbul, and saved with the digest.
 
 > **Never commit `.env.local`.** It is already ignored by git. Share only `.env.example`.
 
@@ -86,30 +93,44 @@ Open [http://localhost:3000](http://localhost:3000), allow microphone access, an
 ## How it works
 
 ```text
-Browser — FamilyDigestStudio
+Browser — FamilyDigestStudio (+ FamilyCircle, VoiceReplyPanel, SavedDigests)
    │ 1. POST /api/transcribe  (multipart: file, languageCode, mode=translate)
    ▼
 Next.js Route Handler ──► SarvamAIClient.speechToText.transcribe()
    │                        model: saaras:v4, mode: translate
    │  ◄── { transcript (English), languageCode (detected), requestId }
    │
-   │ 2. POST /api/digest  { recipientName, recipientLanguage, notes: [{ speaker, text, languageCode }] }
+   │ 2. POST /api/digest  { recipientName, recipientLanguage, familyName, notes: [{ speaker, text, languageCode }] }
    ▼
-Next.js Route Handler ──► SarvamAIClient.chat.completionsV2()
+Next.js Route Handler ──► SarvamAIClient.decisions.create()
+   │                        model: sarvam-prism  (3 calibrated questions: urgent, tone, care)
+   │  ◄── { answers }  →  triage { urgent, urgentProbability, tone, toneLabel, careScore, careLabel }
+   │
+   │                     SarvamAIClient.chat.completionsV2()
    │                        model: sarvam-105b, response_format: json_object
+   │                        (system prompt is shaped by the triage read)
    │  ◄── { title, digest, highlights, questions }  (English)
    │
-   ├─► SarvamAIClient.text.translate()
-   │     model: mayura:v1, mode: formal, target: listener's language
+   │                     SarvamAIClient.text.translate()
+   │                        model: mayura:v1, mode: formal, target: listener's language
    │  ◄── { translated_text (native script) }
+   │  → { ...digest, scriptLocalized, triage } to the browser → auto-saved in localStorage
    │
    │ 3. POST /api/speak  { text, languageCode }
    ▼
 Next.js Route Handler ──► SarvamAIClient.textToSpeech.convert()
    │                        model: bulbul:v4-flash, speaker: per-language persona
    │  ◄── { audioBase64 (WAV), speaker, requestId }
+   │
+   │ 4. POST /api/reply  (multipart: file, languageCode, targetLanguageCode)
    ▼
-Browser — plays audio, download WAV, share digest
+Next.js Route Handler ──► speechToText.transcribe()   model: saaras:v4, mode: translate  → replyEnglish
+   │                  ──► text.translate()            model: mayura:v1 → replyLocalized (target = family's language)
+   │  ◄── { replyEnglish, replyLocalized, scriptLanguageCode, detectedLanguageCode, translated, translateWarning }
+   │
+   │ 5. POST /api/speak  { text: replyLocalized, languageCode: scriptLanguageCode }  → reply voiced by Bulbul
+   ▼
+Browser — plays the digest and the reply, keeps up to 12 digests + the family circle in localStorage
 ```
 
 ### API routes
@@ -117,16 +138,19 @@ Browser — plays audio, download WAV, share digest
 | Route | Method | Input | Output |
 | --- | --- | --- | --- |
 | `/api/transcribe` | POST (multipart) | `file`, `languageCode`, `mode` (`transcribe` \| `translate`) | `transcript`, `languageCode`, `languageProbability`, `requestId` |
-| `/api/digest` | POST (JSON) | `recipientName`, `recipientLanguage`, `notes[]` (`speaker`, `text`, `languageCode`) | `title`, `digest`, `highlights`, `questions`, `scriptEnglish`, `scriptLocalized`, `scriptLanguageCode`, `translated`, request IDs |
+| `/api/digest` | POST (JSON) | `recipientName`, `recipientLanguage`, `familyName` (optional), `notes[]` (`speaker`, `text`, `languageCode`) | `title`, `digest`, `highlights`, `questions`, `scriptEnglish`, `scriptLocalized`, `scriptLanguageCode`, `translated`, `triage` (`urgent`, `urgentProbability`, `tone`, `toneLabel`, `toneProbability`, `careScore`, `careLabel`, `careMax`, `model`), request IDs |
+| `/api/reply` | POST (multipart) | `file`, `languageCode` (`unknown` to auto-detect), `targetLanguageCode` | `replyEnglish`, `replyLocalized`, `scriptLanguageCode`, `targetLanguageCode`, `detectedLanguageCode`, `detectedLanguageLabel`, `translated`, `translateWarning`, request IDs |
 | `/api/speak` | POST (JSON) | `text`, `languageCode` | `audioBase64` (WAV), `mimeType`, `speaker`, `requestId` |
 
 ### Limits & safety
 
 - The API key stays on the server (read only in Route Handlers via `SARVAM_API_KEY`); error responses never include it.
-- Saaras REST accepts clips **up to 30 seconds**; the UI caps recording at 30 s and uploads at 15 MB. Server accepts up to 8 notes, 1,800 characters each, 6,000 characters total.
-- Bulbul receives up to 2,400 characters per request; Mayura receives up to 1,000 characters, so the spoken script is trimmed to fit at sentence boundaries.
-- Audio is never written to disk by the app. Notes and generated audio live only in the browser tab; refreshing clears them.
-- If Mayura fails, the digest still returns in English with a visible notice and is voiced in English rather than failing the whole loop.
+- Saaras REST accepts clips **up to 30 seconds**; the UI caps voice notes and voice replies at 30 s and uploads at 15 MB. `/api/digest` accepts up to 8 notes, 1,800 characters each, 6,000 characters total.
+- Bulbul receives up to 2,400 characters per request; Mayura receives up to 1,000 characters, so the spoken script is trimmed to fit at sentence boundaries. Voice replies are clipped to 2,400 characters.
+- Audio is never written to disk by the app. Notes and generated audio live only in the browser tab; refreshing clears the unsaved studio state. The **family circle** (`awaaz.roster.v1`) and **saved digests** (`awaaz.digests.v1`, max 12) are kept in this browser's `localStorage` only — nothing is sent to a server to store them. Invite links carry the roster in the URL (`/?join=…`).
+- If Mayura fails, the digest still returns in English with a visible notice and is voiced in English rather than failing the whole loop. The reply loop does the same: it returns `translated: false` with `translateWarning` and voices the English reply.
+- If Sarvam Prism fails, `/api/digest` still returns the digest with `triage: null`; the Prism read is a calibrated triage hint (default `URGENT_THRESHOLD = 0.75`), not a medical judgment.
+- An empty reply transcript returns HTTP 422 with a friendly "Saaras didn't catch any words" error; unsupported languages and missing files return HTTP 400 before any Sarvam call.
 
 ## Project structure
 
@@ -136,17 +160,26 @@ awaaz/
 │  ├─ app/
 │  │  ├─ api/
 │  │  │  ├─ transcribe/route.ts   # Saaras v4 speech-to-text (+ translate mode)
-│  │  │  ├─ digest/route.ts       # Sarvam 105B digest + Mayura translation
-│  │  │  └─ speak/route.ts        # Bulbul v4 Flash speech
+│  │  │  ├─ digest/route.ts       # Sarvam Prism triage + 105B digest + Mayura translation
+│  │  │  ├─ reply/route.ts        # Listener voice reply: Saaras translate → Mayura to family language
+│  │  │  └─ speak/route.ts        # Bulbul v4 Flash speech (digest + reply)
 │  │  ├─ transcribe/page.tsx      # Day 1 single-note transcriber
 │  │  ├─ globals.css              # Tailwind v4 + theme
 │  │  ├─ layout.tsx               # Metadata + fonts
-│  │  └─ page.tsx                 # Family digest landing page
+│  │  └─ page.tsx                 # Family digest landing page (Day 3)
 │  ├─ components/
-│  │  ├─ FamilyDigestStudio.tsx   # Multi-note → digest → voice UI
+│  │  ├─ FamilyDigestStudio.tsx   # Multi-note → digest → audio → saved digests UI
+│  │  ├─ FamilyCircle.tsx         # Family roster, Speak/Listen quick-fill, invite link
+│  │  ├─ VoiceReplyPanel.tsx      # Record/upload reply → localized reply → Bulbul replay
+│  │  ├─ SavedDigests.tsx         # Past digests kept in this browser (open & replay, delete)
 │  │  └─ TranscribeStudio.tsx     # Single-note recorder UI
+│  ├─ hooks/
+│  │  └─ use-audio-recorder.ts    # MediaRecorder hook capped at 30 s
 │  └─ lib/
 │     ├─ languages.ts             # 10 Indian languages + English, speaker personas
+│     ├─ awaaz-types.ts           # Digest, triage, reply, roster types
+│     ├─ awaaz-store.ts           # localStorage stores (useSyncExternalStore) + invite codec
+│     ├─ audio-utils.ts           # Time formatting, mime picking, base64 → Blob
 │     └─ sarvam-server.ts         # Shared SDK client + friendly error mapping
 ├─ .env.example                   # Safe template (no secrets)
 ├─ ROADMAP.md                     # Build plan + scoring tracker
@@ -164,9 +197,9 @@ awaaz/
 ## Roadmap
 
 - [x] **Day 1 — Started:** public repo, Saaras v4 voice note → transcript.
-- [x] **Day 2 — Core loop:** Saaras translate + Sarvam 105B digest + Mayura translation + Bulbul voice in 10 Indian languages + English.
-- [ ] **Day 3 — Live:** deploy on Vercel, demo family, demo video, daily update.
-- [ ] **Day 4 — Depth:** family circle / saved digests, extra Sarvam product depth, README polish.
+- [x] **Day 2 — Core loop:** Saaras translate + Sarvam 105B digest + Mayura translation + Bulbul voice in 10 Indian languages + English; live on Vercel.
+- [x] **Day 3 — Family habit:** Sarvam Prism triage, family circle with invite link, saved digests, and the voice reply loop (Saaras → Mayura → Bulbul).
+- [ ] **Day 4 — Depth:** demo video, more Sarvam product depth, README polish, fresh social posts.
 - [ ] **Day 5 — Submit:** final checks and submission.
 
 See [ROADMAP.md](./ROADMAP.md) for the scoring plan.

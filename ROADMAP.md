@@ -89,6 +89,16 @@
   5. Prism triage 3% vs 97% (Prism reading frame): https://x.com/ajaypujari0/status/2137404383059149142
 - [ ] Check board after reviews land (~13:00+ IST): demo +10, Day 4 streak +5, 5 X posts (+4 each), pending Day 3 X post (+4), 8 products (40 → 55), project score re-review.
 
+### Dec 28 night — End-product build (local only, uncommitted; awaiting go-ahead after midnight)
+- [x] **`/demo` page** (`src/app/demo/page.tsx` + `DemoPlayer.tsx`): 2:52 HTML5 video with the WebVTT caption track on by default (38 cues), 7 clickable chapters that seek + highlight as it plays, MP4/SRT downloads, "what actually ran" artifact list, and **Open the sample family in Awaaz** → `/?sample=1#studio`.
+- [x] **One-tap sample family:** "Try the sample family" banner on an empty studio seeds the family circle + 2 notes + Nannamma as Telugu listener; `/?sample=1` auto-loads it on mount and strips the query param. Typed notes + source badges (Sample / Dictate / Document AI / Typed) in the studio.
+- [x] **Shared chrome + pages:** `src/lib/site.ts` single source of truth (links, 8-step pipeline, sample, chapters); `SiteHeader`/`SiteFooter` across `/`, `/demo`, `/transcribe`; landing page rewritten; `/transcribe` copy refreshed ("Single-note transcriber · Saaras v4", back link).
+- [x] **Realism pass (after midnight, Dec 29):** dropped the pastel gradient blobs, pill-heavy nav and marketing filler; rebuilt the UI like a shipped product — warm paper `#f6f4ee`, Instrument Serif display type (Geist body), flat stone borders, browser-framed demo poster with a plain URL bar, 8-step pipeline ledger, three notes on privacy/storage/source, quieter studio header with no duplicated headline, restyled `/demo`, `/transcribe`, 404 and error pages, refreshed OG/Twitter card in the new type. Re-ran lint, build and the full Playwright QA suite (0 failed checks).
+- [x] **Brand + metadata:** `icon.svg`, `public/awaaz-icon.svg`, `favicon-32.png`, `icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`; `manifest.ts`; `opengraph-image.png` / `twitter-image.png` (1200×630) with `.alt.txt`; `robots.ts`, `sitemap.ts` (constant date, static); full metadata + viewport theme colour in `layout.tsx`; explicit `og:image`/`twitter:image` on `/demo` + `/transcribe`.
+- [x] **Resilience:** `error.tsx` (`retry()` per Next 16 API), `global-error.tsx`, `not-found.tsx`.
+- [x] **QA:** `npm run lint` + `npm run build` pass; final Playwright run on `next start -p 3100` — live sample → digest → Telugu audio, archive search, Kannada voice reply, Dictate, Document AI, `/demo` video + captions + chapters + CTA, `/transcribe`, 404, metadata/OG/sitemap/robots/manifest, no overflow at 390/820/1440 px. Fixed a mobile header bug where pill `inline-flex` overrode `hidden` (only brand + primary pill now show at 390 px).
+- [ ] Commit + push after midnight (awaiting Ajay's signal), then Day 5 X posts, LinkedIn post, and updates.
+
 ## Day 5 — Dec 29 — Harden + submit early
 - [ ] Incognito + second-device QA on the live link; fix blockers only.
 - [ ] Repo audit: public, no secrets, README setup accurate, products visible, live link works.

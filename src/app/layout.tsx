@@ -1,5 +1,11 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import {
+  SITE_DESCRIPTION,
+  SITE_NAME,
+  SITE_SHORT_DESCRIPTION,
+  SITE_URL,
+} from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,17 +18,78 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-instrument-serif",
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+});
+
 export const metadata: Metadata = {
-  title: "Awaaz — Family Voice Bridge",
-  description:
-    "Turn everyday voice notes into a spoken family digest everyone can hear in their own language. Built with Sarvam AI for the Call Family More hackathon track.",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: SITE_NAME,
+    template: "%s",
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: "Awaaz",
+  keywords: [
+    "Awaaz",
+    "Sarvam AI",
+    "Sarvam 105B",
+    "Sarvam Prism",
+    "Saaras",
+    "Mayura",
+    "Bulbul",
+    "Dictate",
+    "Token Factory",
+    "Document AI",
+    "Indian language voice notes",
+    "family voice digest",
+    "Call Family More",
+  ],
+  authors: [{ name: "Ajay Pujari", url: "https://github.com/Ajay-Pujari" }],
+  creator: "Ajay Pujari",
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: "Awaaz",
+    title: "Awaaz — Voice notes in. One warm voice digest out.",
+    description: SITE_SHORT_DESCRIPTION,
+    locale: "en_IN",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Awaaz — Voice notes in. One warm voice digest out.",
+    description: SITE_SHORT_DESCRIPTION,
+  },
+  icons: {
+    apple: [
+      {
+        url: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
+  manifest: "/manifest.webmanifest",
+  robots: {
+    index: true,
+    follow: true,
+  },
+  category: "productivity",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#4338ca",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">{children}</body>
     </html>

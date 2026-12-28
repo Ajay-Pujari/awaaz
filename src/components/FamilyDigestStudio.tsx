@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -36,6 +37,7 @@ import {
   getRosterServerSnapshot,
   getRosterSnapshot,
   makeId,
+  seedRosterIfEmpty,
   subscribeDigests,
   subscribePendingInvite,
   subscribeRoster,
@@ -47,6 +49,7 @@ import {
   formatTime,
   pickSupportedMimeType,
 } from "@/lib/audio-utils";
+import { SAMPLE_FAMILY } from "@/lib/site";
 
 const MAX_SECONDS = 30;
 const MAX_NOTES = 6;
@@ -62,6 +65,10 @@ type DigestNote = {
   dictated?: boolean;
   /** True when the note's text was read from a prescription/report/notice by Document AI. */
   document?: boolean;
+  /** True when the note is one of the Pujari family sample notes. */
+  sample?: boolean;
+  /** True when the note was typed or pasted instead of recorded. */
+  typed?: boolean;
 };
 
 /** Raw shape returned by POST /api/digest before the browser adds its own fields. */
@@ -165,17 +172,6 @@ function Spinner({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
-const PIPELINE = [
-  { step: "1 · Listens", product: "Saaras v4", tone: "bg-emerald-500" },
-  { step: "2 · Triages", product: "Sarvam Prism", tone: "bg-fuchsia-500" },
-  { step: "3 · Digests", product: "Sarvam 105B", tone: "bg-indigo-500" },
-  { step: "4 · Translates", product: "Mayura", tone: "bg-amber-500" },
-  { step: "5 · Speaks", product: "Bulbul v4 Flash", tone: "bg-rose-500" },
-  { step: "6 · Tidies", product: "Dictate", tone: "bg-teal-500" },
-  { step: "7 · Recalls", product: "Token Factory", tone: "bg-sky-500" },
-  { step: "8 · Reads", product: "Document AI", tone: "bg-orange-500" },
-] as const;
-
 export default function FamilyDigestStudio() {
   const [notes, setNotes] = useState<DigestNote[]>([]);
 
@@ -188,6 +184,7 @@ export default function FamilyDigestStudio() {
   const [isTidyingNote, setIsTidyingNote] = useState(false);
   const [isReadingDocument, setIsReadingDocument] = useState(false);
   const [composerError, setComposerError] = useState<string | null>(null);
+  const [typedNote, setTypedNote] = useState("");
 
   const [recipientName, setRecipientName] = useState("");
   const [recipientLanguage, setRecipientLanguage] = useState("hi-IN");
@@ -229,6 +226,7 @@ export default function FamilyDigestStudio() {
   const draftUrlRef = useRef<string | null>(null);
   const resultAudioUrlRef = useRef<string | null>(null);
   const resultPanelRef = useRef<HTMLDivElement | null>(null);
+  const autoSampleRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -244,6 +242,8 @@ export default function FamilyDigestStudio() {
   const isBusy =
     isDigesting || isSpeaking || isAddingNote || isTidyingNote || isReadingDocument;
   const notesFull = notes.length >= MAX_NOTES;
+  const sampleLoaded =
+    notes.length > 0 && notes.every((note) => note.sample);
   const selectedLanguage = RECIPIENT_LANGUAGES.find(
     (language) => language.code === recipientLanguage,
   );
@@ -251,7 +251,7 @@ export default function FamilyDigestStudio() {
   const digestRecipient =
     digest?.recipientName.trim() || recipientDisplay;
 
-  function clearResult() {
+  const clearResult = useCallback(() => {
     setDigest(null);
     setShowEnglish(false);
     setError(null);
@@ -262,7 +262,15 @@ export default function FamilyDigestStudio() {
       resultAudioUrlRef.current = null;
     }
     setAudio(null);
-  }
+  }, []);
+
+  const clearDraftAudio = useCallback(() => {
+    if (draftUrlRef.current) {
+      URL.revokeObjectURL(draftUrlRef.current);
+      draftUrlRef.current = null;
+    }
+    setDraftAudio(null);
+  }, []);
 
   function handleFamilyNameChange(name: string) {
     writeRoster({ ...roster, familyName: name.slice(0, 30) });
@@ -345,12 +353,97 @@ export default function FamilyDigestStudio() {
     );
   }
 
-  function clearDraftAudio() {
-    if (draftUrlRef.current) {
-      URL.revokeObjectURL(draftUrlRef.current);
-      draftUrlRef.current = null;
+  /**
+   * One-tap sample: loads the Pujari family from the 2:52 demo — circle,
+   * speaker, listener and two notes already translated to English, exactly as
+   * Saaras returns them. Lets anyone try the digest without a microphone.
+   */
+  const handleLoadSampleFamily = useCallback(() => {
+    if (isBusy || isRecording) return;
+    setComposerError(null);
+    clearDraftAudio();
+    clearResult();
+    setTypedNote("");
+    setNotes(
+      SAMPLE_FAMILY.notes.map((note) => ({
+        id: crypto.randomUUID(),
+        speaker: note.speaker,
+        transcript: note.transcript,
+        languageCode: note.languageCode,
+        requestId: null,
+        sample: true,
+      })),
+    );
+    setSpeakerName(SAMPLE_FAMILY.speaker.name);
+    setSpokenLanguage(SAMPLE_FAMILY.speaker.languageCode);
+    setRecipientName(SAMPLE_FAMILY.recipient.name);
+    setRecipientLanguage(SAMPLE_FAMILY.recipient.languageCode);
+    seedRosterIfEmpty(SAMPLE_FAMILY.familyName, SAMPLE_FAMILY.members);
+  }, [clearDraftAudio, clearResult, isBusy, isRecording]);
+
+  // /?sample=1 (linked from the demo page) loads the Pujari family once on
+  // arrival, so a visitor can press "Create digest & voice note" right away.
+  useEffect(() => {
+    if (autoSampleRef.current) return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("sample") !== "1") return;
+    autoSampleRef.current = true;
+    // One-time sync with the link the visitor arrived on (/?sample=1 from the
+    // demo page), so the sample family is loaded on mount. It never runs again.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    handleLoadSampleFamily();
+    try {
+      window.history.replaceState(
+        {},
+        "",
+        window.location.pathname + window.location.hash,
+      );
+    } catch {
+      // History API can be unavailable in embedded browsers.
     }
-    setDraftAudio(null);
+  }, [handleLoadSampleFamily]);
+
+  /**
+   * Third way to add a note: type or paste one. Families forward WhatsApp
+   * messages and typed updates all the time; this sends them straight to 105B
+   * using the speaker and language picked above.
+   */
+  function handleAddTypedNote() {
+    if (isBusy || isRecording) return;
+    const text = typedNote.trim().slice(0, 1800);
+    if (!text) {
+      setComposerError("Type a few words before adding a typed note.");
+      return;
+    }
+    if (notesFull) {
+      setComposerError(
+        `You have ${MAX_NOTES} notes in this digest. Remove one to add another.`,
+      );
+      return;
+    }
+    const speaker =
+      speakerName.trim().slice(0, 30) || `Family note ${notes.length + 1}`;
+    setNotes((previous) => [
+      ...previous,
+      {
+        id: crypto.randomUUID(),
+        speaker,
+        transcript: text,
+        languageCode: spokenLanguage !== "unknown" ? spokenLanguage : null,
+        requestId: null,
+        typed: true,
+      },
+    ]);
+    setTypedNote("");
+    setComposerError(null);
+    clearResult();
+  }
+
+  function handleClearNotes() {
+    if (isBusy || isRecording) return;
+    setNotes([]);
+    setComposerError(null);
+    clearResult();
   }
 
   function setDraftFile(file: File) {
@@ -894,38 +987,67 @@ export default function FamilyDigestStudio() {
   }
 
   return (
-    <section className="rounded-[2rem] border border-stone-200/80 bg-white/80 p-5 shadow-[0_30px_80px_-40px_rgba(28,25,23,0.35)] backdrop-blur sm:p-8">
+    <section className="rounded-2xl border border-stone-200 bg-white p-5 shadow-sm sm:p-8">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-700">
-            Today&apos;s family loop
+          <p className="text-xs font-medium text-stone-500">
+            Family digest studio
           </p>
-          <h2 className="mt-1 text-xl font-semibold tracking-tight text-stone-900 sm:text-2xl">
-            Voice notes in. One warm voice digest out.
+          <h2 className="mt-1 font-display text-3xl font-normal leading-tight tracking-[-0.01em] text-stone-950 sm:text-4xl">
+            Build today&apos;s family digest
           </h2>
         </div>
-        <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          8 Sarvam products
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          {sampleLoaded ? (
+            <span className="inline-flex items-center rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-800">
+              Sample family loaded
+            </span>
+          ) : null}
+          <span className="inline-flex items-center gap-1.5 rounded-md border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-medium text-stone-600">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            8 Sarvam APIs
+          </span>
+        </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {PIPELINE.map((item) => (
-          <div
-            key={item.product}
-            className="rounded-xl border border-stone-200 bg-stone-50/80 px-3 py-2"
-          >
-            <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-stone-500">
-              <span className={`h-1.5 w-1.5 rounded-full ${item.tone}`} />
-              {item.step}
+      {notes.length === 0 ? (
+        <div className="mt-5 flex flex-col gap-3 rounded-xl border border-stone-200 bg-stone-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-sm font-medium text-stone-900">
+              No notes yet. Try the Pujari family example.
             </p>
-            <p className="mt-0.5 text-xs font-semibold text-stone-900">
-              {item.product}
+            <p className="mt-0.5 max-w-xl text-xs leading-relaxed text-stone-600">
+              One tap fills the family circle with Amma and Chinni&apos;s notes
+              (Telugu and Kannada) and Nannamma as the listener — no microphone
+              needed. Then press{" "}
+              <span className="font-medium text-stone-800">
+                Create digest &amp; voice note
+              </span>
+              .
             </p>
           </div>
-        ))}
-      </div>
+          <button
+            type="button"
+            onClick={handleLoadSampleFamily}
+            disabled={isBusy || isRecording}
+            className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-indigo-700 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-indigo-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50 disabled:cursor-not-allowed disabled:bg-stone-300"
+          >
+            Try the sample family
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-3.5 w-3.5"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14M13 6l6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+      ) : null}
 
       <FamilyCircle
         roster={roster}
@@ -1219,71 +1341,157 @@ export default function FamilyDigestStudio() {
                 />
               </label>
             </div>
+
+            <div className="mt-3 rounded-xl border border-stone-200 bg-white p-3">
+              <label
+                htmlFor="typed-note"
+                className="text-xs font-semibold text-stone-900"
+              >
+                Or type a note
+              </label>
+              <p className="mt-0.5 text-[11px] leading-relaxed text-stone-500">
+                Paste a WhatsApp message or type an update — it joins the digest
+                as{" "}
+                <span className="font-medium text-stone-700">
+                  {speakerName.trim() || `Family note ${notes.length + 1}`}
+                </span>
+                {spokenLanguage !== "unknown"
+                  ? ` (${getLanguageLabel(spokenLanguage)})`
+                  : ""}
+                .
+              </p>
+              <textarea
+                id="typed-note"
+                rows={2}
+                value={typedNote}
+                onChange={(event) =>
+                  setTypedNote(event.target.value.slice(0, 1800))
+                }
+                maxLength={1800}
+                placeholder="e.g. Reached Bengaluru safely. Will call after dinner."
+                disabled={isBusy || isRecording || notesFull}
+                className="mt-2 w-full resize-y rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 shadow-sm outline-none transition placeholder:text-stone-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 disabled:cursor-not-allowed disabled:bg-stone-50 disabled:text-stone-500"
+              />
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] text-stone-400">
+                  {typedNote.trim().length}/1800 characters
+                </span>
+                <button
+                  type="button"
+                  onClick={handleAddTypedNote}
+                  disabled={
+                    !typedNote.trim() || isBusy || isRecording || notesFull
+                  }
+                  className="rounded-lg bg-stone-900 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-stone-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-300 disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-500"
+                >
+                  Add typed note
+                </button>
+              </div>
+            </div>
           </div>
 
           {notes.length > 0 ? (
-            <ul className="mt-4 space-y-2.5">
-              {notes.map((note, index) => (
-                <li
-                  key={note.id}
-                  className="flex items-start gap-3 rounded-2xl border border-stone-200 bg-white p-3.5 shadow-sm"
+            <div className="mt-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-medium text-stone-500">
+                  {notes.length} {notes.length === 1 ? "note" : "notes"} ready
+                  {notes.some((note) => note.sample)
+                    ? " · sample family loaded — press Create digest & voice note"
+                    : ""}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleClearNotes}
+                  disabled={isBusy || isRecording}
+                  className="rounded-md px-1.5 py-0.5 text-[11px] font-semibold text-stone-500 underline-offset-2 transition hover:text-stone-800 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700">
-                    {String(index + 1).padStart(2, "0")}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-semibold text-stone-900">
-                        {note.speaker}
-                      </p>
-                      {note.dictated ? (
-                        <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[11px] font-medium text-teal-900">
-                          Dictate · tidied{" "}
-                          {note.languageCode
-                            ? getLanguageLabel(note.languageCode)
-                            : "native note"}
-                        </span>
-                      ) : note.document ? (
-                        <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-medium text-orange-900">
-                          Document AI · parsed
-                        </span>
-                      ) : note.languageCode ? (
-                        <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">
-                          {getLanguageLabel(note.languageCode)} → English
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-1 text-sm leading-relaxed text-stone-700">
-                      {note.transcript}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => removeNote(note.id)}
-                    disabled={isBusy || isRecording}
-                    aria-label={`Remove ${note.speaker}'s note`}
-                    className="rounded-lg p-1 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-40"
+                  Clear all notes
+                </button>
+              </div>
+              <ul className="mt-2.5 space-y-2.5">
+                {notes.map((note, index) => (
+                  <li
+                    key={note.id}
+                    className="flex items-start gap-3 rounded-2xl border border-stone-200 bg-white p-3.5 shadow-sm"
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      className="h-4 w-4"
-                      aria-hidden="true"
+                    <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-bold text-indigo-700">
+                      {String(index + 1).padStart(2, "0")}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-semibold text-stone-900">
+                          {note.speaker}
+                        </p>
+                        {note.sample ? (
+                          <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-medium text-indigo-900">
+                            Sample · from{" "}
+                            {note.languageCode
+                              ? getLanguageLabel(note.languageCode)
+                              : "family"}{" "}
+                            voice note
+                          </span>
+                        ) : note.dictated ? (
+                          <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[11px] font-medium text-teal-900">
+                            Dictate · tidied{" "}
+                            {note.languageCode
+                              ? getLanguageLabel(note.languageCode)
+                              : "native note"}
+                          </span>
+                        ) : note.document ? (
+                          <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-medium text-orange-900">
+                            Document AI · parsed
+                          </span>
+                        ) : note.typed ? (
+                          <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-700">
+                            Typed note
+                            {note.languageCode
+                              ? ` · ${getLanguageLabel(note.languageCode)}`
+                              : ""}
+                          </span>
+                        ) : note.languageCode ? (
+                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">
+                            {getLanguageLabel(note.languageCode)} → English
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-1 text-sm leading-relaxed text-stone-700">
+                        {note.transcript}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => removeNote(note.id)}
+                      disabled={isBusy || isRecording}
+                      aria-label={`Remove ${note.speaker}'s note`}
+                      className="rounded-lg p-1 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      <path d="M6 6l12 12M18 6 6 18" />
-                    </svg>
-                  </button>
-                </li>
-              ))}
-            </ul>
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        className="h-4 w-4"
+                        aria-hidden="true"
+                      >
+                        <path d="M6 6l12 12M18 6 6 18" />
+                      </svg>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : (
-            <p className="mt-4 rounded-2xl border border-dashed border-stone-300 bg-white/50 px-4 py-5 text-center text-sm text-stone-500">
-              Add two or three notes from different family members for the
-              warmest digest.
-            </p>
+            <div className="mt-4 rounded-2xl border border-dashed border-stone-300 bg-white/60 px-4 py-5 text-center">
+              <p className="text-sm font-medium text-stone-600">
+                Your notes will appear here.
+              </p>
+              <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-stone-500">
+                Record or upload a voice note, tidy one with Dictate, read a
+                document, or type a note above. New here? Use the sample family
+                at the top of the studio.
+              </p>
+            </div>
           )}
 
           <div className="mt-6">

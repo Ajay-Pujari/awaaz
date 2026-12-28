@@ -5,8 +5,10 @@
 Awaaz helps families stay close across distances and languages. Members send voice notes in the language they are comfortable in; the people they love hear **one warm daily digest, translated and spoken aloud in their own language** — no typing, no reading, no language barrier.
 
 - **Live app:** https://awaaz-chi-dun.vercel.app
+- **Demo page (chapters + captions):** https://awaaz-chi-dun.vercel.app/demo
 - **Demo video (2:52, 1080p):** https://awaaz-chi-dun.vercel.app/demo/awaaz-demo.mp4
-- **Demo captions (SRT):** https://awaaz-chi-dun.vercel.app/demo/awaaz-demo.srt
+- **Demo captions (SRT / WebVTT):** `awaaz-demo.srt` · `awaaz-demo.vtt` under `/demo/`
+- **Try the sample family in one tap:** https://awaaz-chi-dun.vercel.app/?sample=1#studio
 - **Launch post (LinkedIn):** https://www.linkedin.com/posts/ajay-pujari-55913b378_sarvamyearendhackathon-voiceai-indianlanguages-share-7542659158970548225-dht7/
 - **Day 3 post (X):** https://x.com/ajaypujari0/status/2136906897206989068
 - **Day 4 posts (X):** [2:52 demo launch](https://x.com/ajaypujari0/status/2137403481829093592) · [pipeline](https://x.com/ajaypujari0/status/2137403842555990520) · [Telugu digest](https://x.com/ajaypujari0/status/2137403973678318018) · [Kannada voice reply](https://x.com/ajaypujari0/status/2137404178532327554) · [Prism triage](https://x.com/ajaypujari0/status/2137404383059149142)
@@ -25,12 +27,15 @@ The whole loop is recorded live on https://awaaz-chi-dun.vercel.app against the 
 - **Story:** the Pujari family — Amma and Nannamma speak Telugu, Chinni speaks Kannada. One tap on the family circle fills the studio.
 - **Amma's Telugu note** (Saaras → English) and **Chinni's Kannada note** (Saaras → English) join **one digest**: **Sarvam Prism** reads the room (tone "Good news", urgent 3%, care 0.9/2), **Sarvam 105B** writes it, **Mayura** translates it into Telugu, **Bulbul v4 Flash** speaks it aloud to Nannamma.
 - **Nannamma replies by voice in Telugu.** Saaras brings her reply to English, Mayura carries it into **Kannada** for Chinni, and Bulbul voices it. The digest + reply are saved in "Saved on this device".
-- **Captions:** English voiceover throughout, plus native-script **Telugu** and **Kannada** captions with an English translation line while the app audio plays. The SRT sidecar is linked above; a poster frame is at `public/demo/awaaz-demo-poster.png`.
+- **Captions:** English voiceover throughout, plus native-script **Telugu** and **Kannada** captions with an English translation line while the app audio plays. The SRT and WebVTT sidecars sit beside the video, a poster frame is at `public/demo/awaaz-demo-poster.png`, and the **`/demo` page** plays the clip with native captions switched on and 7 clickable chapters.
+- **Demo page:** `/demo` embeds the 2:52 video with a WebVTT caption track (`default`), seven chapter buttons that seek the player and highlight as it plays (0:00 story · 0:14 the family · 0:38 Amma's Telugu note · 0:59 Prism reads the room · 1:35 the Telugu digest · 2:16 Nannamma's Kannada reply · 2:36 what ran live), MP4/SRT downloads, an honest "what actually ran" list, and a one-click **Open the sample family in Awaaz** button (`/?sample=1#studio`) so a visitor can run the real loop without recording anything.
 - **Live artifacts from the take:** 3 `saaras:v4` calls (Amma's note, Chinni's note, Nannamma's reply), 1 Prism-triaged `sarvam-105b` digest, 2 Mayura translations (digest to Telugu, reply to Kannada), 2 `bulbul:v4-flash` voices, 1 saved digest and 1 saved Kannada reply. `public/demo/` holds the MP4, SRT and poster.
 
-## What works today (Day 4)
+## What works today
 
-- **Two ways to add a note — translate or tidy:**
+- **One-tap Pujari family sample:** a **Try the sample family** banner on an empty studio fills the family circle (Amma · Telugu, Nannamma · Telugu, Chinni · Kannada) and adds the two recorded sample notes, with Nannamma picked as the listener. Opening `/?sample=1` (the link used by the demo page's **Open the sample family in Awaaz** button) loads the same sample automatically and scrolls to the studio; the `sample` query param is removed afterwards with `history.replaceState`.
+- **Typed notes:** no microphone? Type a note in any language, pick the speaker and language, and add it to the digest alongside voice notes and parsed documents. Each note is labelled with its source (voice, Sample, Dictate, Document AI or Typed).
+- **Two ways to add a voice note — translate or tidy:**
   - **Saaras v4 translates** the clip to English for the digest (`mode: "translate"`), or
   - **Dictate tidies it in the speaker's own language:** `POST /api/dictate` sends the clip to `client.dictate.transcribe()` with `mode: "transcribe"` and `style.preset: "clean"`. It removes fillers and false starts, adds punctuation and returns the native-language note (e.g. Telugu or Kannada script) instead of translating it. The speaker, listener and family-circle names are passed as Dictate **vocabulary**, so a misheard "రోహన్" becomes "Rohan" (live-tested: `corrections: [{ heard: "రోహన్", wrote: "Rohan", source: "vocabulary" }]`). Then 105B reads the family's own words.
 - **Ask your archive (Token Factory · EmbeddingGemma 2):** saved digests are embedded on the server with `POST https://api.sarvam.ai/v2/embeddings` (`model: "embeddinggemma-2"`, 768-dim vectors, doc prefix `title: … | text: …`, query prefix `task: search result | query: …`), called through the SDK's authenticated `client.fetch()` passthrough because `sarvamai@1.1.25` has no embeddings resource yet. Questions like "When did someone mention exams?" are ranked by cosine similarity and open straight into the studio (live test: correct exam digest ranked #1 at 0.80).
@@ -46,6 +51,7 @@ The whole loop is recorded live on https://awaaz-chi-dun.vercel.app against the 
 - **Saved digests:** every digest is auto-saved on this device (up to 12). Open & replay a past digest in the listener's language, search the archive by meaning, delete it, and keep its replies.
 - **Quick single-note transcriber** at `/transcribe` (Saaras `transcribe` or `translate` mode).
 - **10 Indian languages:** Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia — plus English (India).
+- **Finished edges:** shared header and footer across `/`, `/demo` and `/transcribe`; an editorial landing page on warm paper (`#f6f4ee`) — Instrument Serif hero, browser-framed 2:52 demo poster, the studio, the 8-step Sarvam pipeline and three plain-spoken notes on privacy, storage and source — with flat stone/indigo surfaces instead of gradient marketing panels; branded icon set, web manifest, Open Graph and Twitter share cards, `sitemap.xml`, `robots.txt`; friendly error boundary (`retry()`), 404 page and global error page; reduced-motion-safe contrast and keyboard focus rings throughout.
 
 ## Sarvam products used
 
@@ -71,6 +77,13 @@ All eight calls go through the official [`sarvamai`](https://www.npmjs.com/packa
 - **Dictate and archive search on the live Vercel deployment:** both HTTP 200; live Dictate returned `corrections: [{ heard: "రోహన్", wrote: "Rohan", source: "vocabulary" }]`.
 - **Document AI** against the production build (`awaaz-demo-poster.png`, `en-IN`): HTTP 200, job completed in ~4.7 s, 1 page, readable text blocks returned; also verified through the deployed `/api/document` route.
 - **Demo take** recorded live: 3 Saaras calls, 1 Prism-triaged 105B digest, 2 Mayura translations, 2 Bulbul voices, zero console errors.
+- **End-product QA on the final local production build (Dec 28, `next start -p 3100`, headless Edge via Playwright):**
+  - `npm run lint` + `npm run build` pass; 19 routes built, including `/demo`, `/manifest.webmanifest`, `/robots.txt`, `/sitemap.xml`, `/opengraph-image.png`, `/twitter-image.png`, `/icon.svg`.
+  - All 12 static endpoints (`robots.txt`, `sitemap.xml`, `manifest.webmanifest`, OG/Twitter PNGs, icons, `.vtt`, `.srt`) return 200 with the right content types; `/`, `/demo` and `/transcribe` each expose a canonical URL, `og:image` + alt, `twitter:image`, manifest and theme colour.
+  - Home: hero poster loads; no horizontal overflow at 1440, 820 or 390 px. Typed note adds and removes cleanly. **Try the sample family** loads the Pujari circle (Amma `te-IN`, Chinni `kn-IN`, Nannamma `te-IN`), 2 sample notes and Nannamma as listener; **Create digest & voice note** returns a Prism "Good news" read, a 105B title, native Telugu script, a Bulbul audio player and a saved digest in ~12 s.
+  - Same session: archive search finds the saved digest (74% match); Nannamma's Telugu reply → Kannada text + English gloss + Bulbul audio + saved reply; Dictate tidies the Telugu note; Document AI adds a parsed note. (On this second run Document AI returned a shorter OCR line for the busy poster than in the earlier take — upstream OCR variance, the note path still works.)
+  - `/demo`: 172.08 s 1920×1080 video with poster, WebVTT track loaded in `showing` mode (38 cues, starts with `WEBVTT`), 7 chapter buttons, clicking "Prism reads the room" seeks to 0:59 and highlights the chapter; **Open the sample family in Awaaz** lands on `/#studio` and auto-loads the sample (2 notes, roster, Nannamma).
+  - `/transcribe` shows the shared header/footer and back link; an unknown URL returns HTTP 404 with the friendly 404 page and working links; the mobile header shows only brand + primary pill (no wrapped pills), full nav at 1440 px. The only console error across the run was the intentional 404 navigation.
 
 ## Tech stack
 
@@ -217,6 +230,15 @@ Browser — plays the digest and the reply, keeps up to 12 digests + the family 
 
 ```text
 awaaz/
+├─ public/
+│  ├─ demo/
+│  │  ├─ awaaz-demo.mp4        # 2:52 live demo (Telugu + Kannada captions)
+│  │  ├─ awaaz-demo.srt        # Captions sidecar (SubRip)
+│  │  ├─ awaaz-demo.vtt        # WebVTT track for the HTML5 player
+│  │  └─ awaaz-demo-poster.png # Poster frame
+│  ├─ icons/                   # 192 / 512 / maskable / apple-touch icons
+│  ├─ awaaz-icon.svg           # Brand mark
+│  └─ favicon-32.png
 ├─ src/
 │  ├─ app/
 │  │  ├─ api/
@@ -227,27 +249,37 @@ awaaz/
 │  │  │  ├─ search/route.ts       # Token Factory EmbeddingGemma 2 semantic archive search
 │  │  │  ├─ document/route.ts     # Document AI (Sarvam Vision) parse job → text note
 │  │  │  └─ speak/route.ts        # Bulbul v4 Flash speech (digest + reply)
-│  │  ├─ demo/
-│  │  │  ├─ awaaz-demo.mp4        # 2:52 live demo (Telugu + Kannada captions)
-│  │  │  ├─ awaaz-demo.srt        # Captions sidecar
-│  │  │  └─ awaaz-demo-poster.png # Poster frame
-│  │  ├─ transcribe/page.tsx      # Day 1 single-note transcriber
+│  │  ├─ demo/page.tsx            # 2:52 demo page: chaptered player + captions + "Try it yourself"
+│  │  ├─ transcribe/page.tsx      # Single-note transcriber
+│  │  ├─ error.tsx                # Route error boundary (Next 16 retry prop)
+│  │  ├─ global-error.tsx         # Root error boundary
+│  │  ├─ not-found.tsx            # Friendly 404
+│  │  ├─ icon.svg                 # Favicon/app icon (file convention)
+│  │  ├─ opengraph-image.png      # 1200×630 share card (+ .alt.txt)
+│  │  ├─ twitter-image.png        # 1200×630 Twitter card (+ .alt.txt)
+│  │  ├─ manifest.ts              # Web app manifest
+│  │  ├─ robots.ts                # robots.txt
+│  │  ├─ sitemap.ts               # sitemap.xml (static, constant date)
 │  │  ├─ globals.css              # Tailwind v4 + theme
-│  │  ├─ layout.tsx               # Metadata + fonts
-│  │  └─ page.tsx                 # Family digest landing page (Day 4)
+│  │  ├─ layout.tsx               # Metadata, viewport, fonts
+│  │  └─ page.tsx                 # Landing page + family digest studio
 │  ├─ components/
-│  │  ├─ FamilyDigestStudio.tsx   # Multi-note → digest → audio → saved digests UI (Saaras + Dictate note paths)
+│  │  ├─ FamilyDigestStudio.tsx   # Multi-note → digest → audio → saved digests UI (voice, Dictate, Document AI, typed, sample)
 │  │  ├─ FamilyCircle.tsx         # Family roster, Speak/Listen quick-fill, invite link
 │  │  ├─ VoiceReplyPanel.tsx      # Record/upload reply → localized reply → Bulbul replay
 │  │  ├─ SavedDigests.tsx         # Past digests kept in this browser (open & replay, search archive, delete)
+│  │  ├─ DemoPlayer.tsx           # HTML5 video + WebVTT captions + 7 clickable chapters
+│  │  ├─ SiteHeader.tsx           # Shared header (home / demo / transcribe contexts)
+│  │  ├─ SiteFooter.tsx           # Shared footer
 │  │  └─ TranscribeStudio.tsx     # Single-note recorder UI
 │  ├─ hooks/
 │  │  └─ use-audio-recorder.ts    # MediaRecorder hook capped at 30 s
 │  └─ lib/
 │     ├─ languages.ts             # 10 Indian languages + English, speaker personas
 │     ├─ awaaz-types.ts           # Digest, triage, reply, roster types
-│     ├─ awaaz-store.ts           # localStorage stores (useSyncExternalStore) + invite codec
+│     ├─ awaaz-store.ts           # localStorage stores (useSyncExternalStore) + invite codec + sample seeding
 │     ├─ audio-utils.ts           # Time formatting, mime picking, base64 → Blob
+│     ├─ site.ts                  # Site URLs, pipeline steps, quick tour, Pujari sample, demo chapters
 │     └─ sarvam-server.ts         # Shared SDK client + friendly error mapping
 ├─ .env.example                   # Safe template (no secrets)
 ├─ ROADMAP.md                     # Build plan + scoring tracker
@@ -269,7 +301,8 @@ awaaz/
 - [x] **Day 3 — Family habit:** Sarvam Prism triage, family circle with invite link, saved digests, and the voice reply loop (Saaras → Mayura → Bulbul).
 - [x] **Day 4 — Depth:** 2:52 live demo video with Telugu + Kannada captions, SRT and poster; demo link in the app header; README demo + proof section.
 - [x] **Day 4 — More Sarvam depth:** Dictate tidy native-language notes (family-name vocabulary), Token Factory (EmbeddingGemma 2) "Ask your archive" semantic search, and Document AI parsing for prescriptions/reports/notices; 5 fresh X posts submitted to the hackathon wall.
-- [ ] **Day 5 — Submit:** final checks, README polish and final submission before 12 AM IST Dec 30.
+- [x] **Day 5 — End-product polish (built locally, uncommitted until after midnight):** `/demo` page with a chaptered video player and WebVTT captions, one-tap Pujari family sample with `/?sample=1` deep link, typed notes, shared header/footer, branded icons + web manifest + Open Graph/Twitter cards, `sitemap.xml` + `robots.txt`, `error.tsx` / `not-found.tsx` / `global-error.tsx`, and full metadata; Playwright QA passed on the local production build.
+- [ ] **Day 5 — Submit:** commit and push after midnight, final checks, and the final submission before 12 AM IST Dec 30.
 
 See [ROADMAP.md](./ROADMAP.md) for the scoring plan.
 

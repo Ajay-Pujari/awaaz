@@ -242,6 +242,32 @@ export function writeRoster(roster: FamilyRoster) {
   rosterListeners.forEach((listener) => listener());
 }
 
+/**
+ * Fills the family circle with a sample family (used by the Pujari family
+ * sample). An existing circle is never overwritten; a family name the visitor
+ * already chose is kept.
+ */
+export function seedRosterIfEmpty(
+  familyName: string,
+  members: ReadonlyArray<{ name: string; languageCode: string }>,
+) {
+  if (typeof window === "undefined") return;
+  const current = getRosterSnapshot() ?? DEFAULT_ROSTER;
+  if (current.members.length > 0) return;
+  writeRoster({
+    familyName:
+      !current.familyName.trim() ||
+      current.familyName === DEFAULT_ROSTER.familyName
+        ? familyName
+        : current.familyName,
+    members: members.map((member) => ({
+      id: makeId(),
+      name: member.name,
+      languageCode: member.languageCode,
+    })),
+  });
+}
+
 /* ------------------------------------------------------------------ */
 /* Saved digests store                                                 */
 /* ------------------------------------------------------------------ */

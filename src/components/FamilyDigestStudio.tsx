@@ -58,6 +58,8 @@ type DigestNote = {
   transcript: string;
   languageCode: string | null;
   requestId: string | null;
+  /** True when the note was tidied in its own language by Sarvam Dictate. */
+  dictated?: boolean;
 };
 
 /** Raw shape returned by POST /api/digest before the browser adds its own fields. */
@@ -167,6 +169,8 @@ const PIPELINE = [
   { step: "3 · Digests", product: "Sarvam 105B", tone: "bg-indigo-500" },
   { step: "4 · Translates", product: "Mayura", tone: "bg-amber-500" },
   { step: "5 · Speaks", product: "Bulbul v4 Flash", tone: "bg-rose-500" },
+  { step: "6 · Tidies", product: "Dictate", tone: "bg-teal-500" },
+  { step: "7 · Recalls", product: "Token Factory", tone: "bg-sky-500" },
 ] as const;
 
 export default function FamilyDigestStudio() {
@@ -178,6 +182,7 @@ export default function FamilyDigestStudio() {
   const [elapsed, setElapsed] = useState(0);
   const [draftAudio, setDraftAudio] = useState<DraftAudio | null>(null);
   const [isAddingNote, setIsAddingNote] = useState(false);
+  const [isTidyingNote, setIsTidyingNote] = useState(false);
   const [composerError, setComposerError] = useState<string | null>(null);
 
   const [recipientName, setRecipientName] = useState("");
@@ -232,7 +237,7 @@ export default function FamilyDigestStudio() {
     };
   }, []);
 
-  const isBusy = isDigesting || isSpeaking || isAddingNote;
+  const isBusy = isDigesting || isSpeaking || isAddingNote || isTidyingNote;
   const notesFull = notes.length >= MAX_NOTES;
   const selectedLanguage = RECIPIENT_LANGUAGES.find(
     (language) => language.code === recipientLanguage,
@@ -539,6 +544,93 @@ export default function FamilyDigestStudio() {
     }
   }
 
+  /**
+   * Second way to add a note: Sarvam Dictate listens in the speaker's own
+   * language and returns a cleaned-up native-language note (no translation),
+   * with the family's names loaded into its vocabulary. That tidied note goes
+   * straight to the digest, so 105B reads the family's own words.
+   */
+  async function handleAddTidyNote() {
+    if (!draftAudio || isBusy || isRecording || notesFull) return;
+
+    setIsTidyingNote(true);
+    setComposerError(null);
+
+    try {
+      const names = new Set<string>();
+      const addName = (value: string) => {
+        const clean = value.trim().slice(0, 40);
+        if (clean) names.add(clean);
+      };
+      addName(speakerName);
+      addName(recipientName);
+      roster.members.forEach((member) => addName(member.name));
+
+      const formData = new FormData();
+      formData.append("file", draftAudio.file);
+      formData.append("languageCode", spokenLanguage);
+      formData.append("names", JSON.stringify([...names].slice(0, 24)));
+
+      const response = await fetch("/api/dictate", {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await response.json().catch(() => null)) as {
+        text?: string;
+        transcript?: string;
+        languageCode?: string | null;
+        requestId?: string | null;
+        corrections?: Array<{ heard: string; wrote: string }>;
+        error?: string;
+      } | null;
+
+      if (!response.ok) {
+        throw new Error(
+          data?.error ||
+            `Dictate could not tidy that note (HTTP ${response.status}).`,
+        );
+      }
+
+      const tidied = (data?.text ?? "").trim();
+      const raw = (data?.transcript ?? "").trim();
+      // Dictate falls back to the raw transcript when its clean-up step is
+      // unavailable; either way the note is usable.
+      const transcript = tidied || raw;
+      if (!transcript) {
+        throw new Error(
+          "Dictate didn't catch any words in that clip. Try speaking a little longer.",
+        );
+      }
+
+      const speaker =
+        speakerName.trim().slice(0, 30) || `Voice note ${notes.length + 1}`;
+      const languageCode =
+        data?.languageCode ??
+        (spokenLanguage !== "unknown" ? spokenLanguage : null);
+      setNotes((previous) => [
+        ...previous,
+        {
+          id: crypto.randomUUID(),
+          speaker,
+          transcript,
+          languageCode,
+          requestId: data?.requestId ?? null,
+          dictated: true,
+        },
+      ]);
+      clearDraftAudio();
+      clearResult();
+    } catch (err) {
+      setComposerError(
+        err instanceof Error
+          ? err.message
+          : "Could not tidy that note. Please try again.",
+      );
+    } finally {
+      setIsTidyingNote(false);
+    }
+  }
+
   function removeNote(id: string) {
     if (isBusy || isRecording) return;
     setNotes((previous) => previous.filter((note) => note.id !== id));
@@ -722,11 +814,11 @@ export default function FamilyDigestStudio() {
         </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          5 Sarvam products
+          7 Sarvam products
         </span>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-5">
+      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {PIPELINE.map((item) => (
           <div
             key={item.product}
@@ -784,7 +876,7 @@ export default function FamilyDigestStudio() {
                   onChange={(event) => setSpeakerName(event.target.value)}
                   maxLength={30}
                   placeholder="e.g. Mummy, Papa, Didi"
-                  disabled={isRecording || isAddingNote}
+                  disabled={isRecording || isAddingNote || isTidyingNote}
                   className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-900 shadow-sm outline-none transition placeholder:text-stone-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 disabled:cursor-not-allowed disabled:bg-stone-50 disabled:text-stone-500"
                 />
               </label>
@@ -795,7 +887,7 @@ export default function FamilyDigestStudio() {
                 <select
                   value={spokenLanguage}
                   onChange={(event) => setSpokenLanguage(event.target.value)}
-                  disabled={isRecording || isAddingNote}
+                  disabled={isRecording || isAddingNote || isTidyingNote}
                   className="mt-1.5 w-full rounded-xl border border-stone-300 bg-white px-3 py-2.5 text-sm text-stone-900 shadow-sm outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 disabled:cursor-not-allowed disabled:bg-stone-50 disabled:text-stone-500"
                 >
                   {NOTE_LANGUAGE_OPTIONS.map((option) => (
@@ -813,7 +905,7 @@ export default function FamilyDigestStudio() {
               <button
                 type="button"
                 onClick={isRecording ? stopRecording : startRecording}
-                disabled={isAddingNote || isDigesting || isSpeaking || notesFull}
+                disabled={isAddingNote || isTidyingNote || isDigesting || isSpeaking || notesFull}
                 aria-label={isRecording ? "Stop recording" : "Start recording a voice note"}
                 className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-white shadow-lg transition focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed disabled:opacity-50 ${
                   isRecording
@@ -887,7 +979,7 @@ export default function FamilyDigestStudio() {
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <label
                 className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-medium text-stone-700 shadow-sm transition hover:border-stone-400 hover:bg-stone-50 focus-within:ring-2 focus-within:ring-indigo-200 ${
-                  isRecording || isAddingNote || isDigesting || isSpeaking || notesFull
+                  isRecording || isAddingNote || isTidyingNote || isDigesting || isSpeaking || notesFull
                     ? "cursor-not-allowed opacity-50"
                     : ""
                 }`}
@@ -913,7 +1005,7 @@ export default function FamilyDigestStudio() {
                   className="sr-only"
                   onChange={handleFileChange}
                   disabled={
-                    isRecording || isAddingNote || isDigesting || isSpeaking || notesFull
+                    isRecording || isAddingNote || isTidyingNote || isDigesting || isSpeaking || notesFull
                   }
                 />
               </label>
@@ -937,6 +1029,7 @@ export default function FamilyDigestStudio() {
               disabled={
                 !draftAudio ||
                 isAddingNote ||
+                isTidyingNote ||
                 isRecording ||
                 isDigesting ||
                 isSpeaking ||
@@ -953,6 +1046,34 @@ export default function FamilyDigestStudio() {
                 "Add this note to the digest"
               )}
             </button>
+            <button
+              type="button"
+              onClick={handleAddTidyNote}
+              disabled={
+                !draftAudio ||
+                isAddingNote ||
+                isTidyingNote ||
+                isRecording ||
+                isDigesting ||
+                isSpeaking ||
+                notesFull
+              }
+              className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-teal-300 bg-teal-50 px-4 py-3 text-sm font-semibold text-teal-900 shadow-sm transition hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-teal-200 disabled:cursor-not-allowed disabled:border-stone-200 disabled:bg-stone-100 disabled:text-stone-400"
+            >
+              {isTidyingNote ? (
+                <>
+                  <Spinner />
+                  Dictate is tidying this note in its own language…
+                </>
+              ) : (
+                "Tidy in original language · Dictate"
+              )}
+            </button>
+            <p className="mt-2 text-[11px] leading-relaxed text-stone-500">
+              Prefer the family&apos;s own words? Dictate cleans up the clip
+              (names, punctuation, fillers) and keeps the note in its original
+              language instead of translating it.
+            </p>
           </div>
 
           {notes.length > 0 ? (
@@ -970,7 +1091,14 @@ export default function FamilyDigestStudio() {
                       <p className="text-sm font-semibold text-stone-900">
                         {note.speaker}
                       </p>
-                      {note.languageCode ? (
+                      {note.dictated ? (
+                        <span className="rounded-full bg-teal-100 px-2 py-0.5 text-[11px] font-medium text-teal-900">
+                          Dictate · tidied{" "}
+                          {note.languageCode
+                            ? getLanguageLabel(note.languageCode)
+                            : "native note"}
+                        </span>
+                      ) : note.languageCode ? (
                         <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">
                           {getLanguageLabel(note.languageCode)} → English
                         </span>
@@ -1061,6 +1189,7 @@ export default function FamilyDigestStudio() {
               isDigesting ||
               isSpeaking ||
               isAddingNote ||
+              isTidyingNote ||
               isRecording
             }
             className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-700 px-5 py-3.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-indigo-200 disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-stone-500"
@@ -1090,9 +1219,10 @@ export default function FamilyDigestStudio() {
           ) : null}
 
           <p className="mt-3 text-xs leading-relaxed text-stone-500">
-            Saaras → Prism → 105B → Mayura → Bulbul. Notes and audio are never
-            stored on the server; your family circle and saved digests stay in
-            this browser.
+            Saaras → Prism → 105B → Mayura → Bulbul, with Dictate to tidy notes
+            in their own language and Token Factory (EmbeddingGemma 2) to
+            search saved digests. Notes and audio are never stored on the
+            server; your family circle and saved digests stay in this browser.
           </p>
         </div>
 

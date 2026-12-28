@@ -9,6 +9,7 @@ Awaaz helps families stay close across distances and languages. Members send voi
 - **Demo captions (SRT):** https://awaaz-chi-dun.vercel.app/demo/awaaz-demo.srt
 - **Launch post (LinkedIn):** https://www.linkedin.com/posts/ajay-pujari-55913b378_sarvamyearendhackathon-voiceai-indianlanguages-share-7542659158970548225-dht7/
 - **Day 3 post (X):** https://x.com/ajaypujari0/status/2136906897206989068
+- **Day 4 posts (X):** [2:52 demo launch](https://x.com/ajaypujari0/status/2137403481829093592) · [pipeline](https://x.com/ajaypujari0/status/2137403842555990520) · [Telugu digest](https://x.com/ajaypujari0/status/2137403973678318018) · [Kannada voice reply](https://x.com/ajaypujari0/status/2137404178532327554) · [Prism triage](https://x.com/ajaypujari0/status/2137404383059149142)
 - **Repo:** https://github.com/Ajay-Pujari/awaaz
 
 <p align="center">
@@ -27,8 +28,12 @@ The whole loop is recorded live on https://awaaz-chi-dun.vercel.app against the 
 - **Captions:** English voiceover throughout, plus native-script **Telugu** and **Kannada** captions with an English translation line while the app audio plays. The SRT sidecar is linked above; a poster frame is at `public/demo/awaaz-demo-poster.png`.
 - **Live artifacts from the take:** 3 `saaras:v4` calls (Amma's note, Chinni's note, Nannamma's reply), 1 Prism-triaged `sarvam-105b` digest, 2 Mayura translations (digest to Telugu, reply to Kannada), 2 `bulbul:v4-flash` voices, 1 saved digest and 1 saved Kannada reply. `public/demo/` holds the MP4, SRT and poster.
 
-## What works today (Day 3)
+## What works today (Day 4)
 
+- **Two ways to add a note — translate or tidy:**
+  - **Saaras v4 translates** the clip to English for the digest (`mode: "translate"`), or
+  - **Dictate tidies it in the speaker's own language:** `POST /api/dictate` sends the clip to `client.dictate.transcribe()` with `mode: "transcribe"` and `style.preset: "clean"`. It removes fillers and false starts, adds punctuation and returns the native-language note (e.g. Telugu or Kannada script) instead of translating it. The speaker, listener and family-circle names are passed as Dictate **vocabulary**, so a misheard "రోహన్" becomes "Rohan" (live-tested: `corrections: [{ heard: "రోహన్", wrote: "Rohan", source: "vocabulary" }]`). Then 105B reads the family's own words.
+- **Ask your archive (Token Factory · EmbeddingGemma 2):** saved digests are embedded on the server with `POST https://api.sarvam.ai/v2/embeddings` (`model: "embeddinggemma-2"`, 768-dim vectors, doc prefix `title: … | text: …`, query prefix `task: search result | query: …`), called through the SDK's authenticated `client.fetch()` passthrough because `sarvamai@1.1.25` has no embeddings resource yet. Questions like "When did someone mention exams?" are ranked by cosine similarity and open straight into the studio (live test: correct exam digest ranked #1 at 0.80).
 - **Sarvam Prism triage:** before Sarvam 105B writes a word, **Prism** reads three calibrated questions about the family's notes — how urgent they are, what tone the news carries and how much care the listener needs. The read shows on the digest as triage chips and guides the 105B prompt (an urgent note leads with the important news and a "call now" nudge).
 - **Multi-note family studio:** add up to 6 voice notes (record ≤30 s in the browser or upload WAV/MP3/M4A/WebM/OGG), each labelled with who is speaking.
 - **Saaras v4 listens & translates:** every note is spoken in any of **10 Indian languages + English (India)** and comes back as English text for the digest, with the detected language.
@@ -37,7 +42,7 @@ The whole loop is recorded live on https://awaaz-chi-dun.vercel.app against the 
 - **Bulbul v4 Flash voices the digest** with a per-language speaker persona, plays it in the browser, lets you download the WAV or share the text.
 - **Voice reply loop:** the listener answers back by voice — record or upload a reply in their own language (≤30 s). **Saaras** brings it to English, **Mayura** carries it into the family's language and **Bulbul** voices it. Replies are saved with the digest and can be replayed with "Hear it in …".
 - **Family circle (this browser):** add up to 10 family members with the language each speaks, then tap **Speak** or **Listen** on a member to fill the studio in one go. **Copy invite link** packs the circle into a `/?join=…` link so another device can join the same family (kept in that browser's `localStorage`, never on a server).
-- **Saved digests:** every digest is auto-saved on this device (up to 12). Open & replay a past digest in the listener's language, delete it, and keep its replies.
+- **Saved digests:** every digest is auto-saved on this device (up to 12). Open & replay a past digest in the listener's language, search the archive by meaning, delete it, and keep its replies.
 - **Quick single-note transcriber** at `/transcribe` (Saaras `transcribe` or `translate` mode).
 - **10 Indian languages:** Hindi, Bengali, Marathi, Telugu, Tamil, Gujarati, Kannada, Malayalam, Punjabi, Odia — plus English (India).
 
@@ -50,8 +55,18 @@ The whole loop is recorded live on https://awaaz-chi-dun.vercel.app against the 
 | **Sarvam 105B** — Chat | ✅ Working | `sarvam-105b` via `chat.completionsV2()` (`/v2/chat/completions`) | Reads all notes (and the Prism read) and writes the warm family digest, highlights and questions as structured JSON |
 | **Mayura** — Translation | ✅ Working | `mayura:v1` via `text.translate()` | Translates the English digest into the listener's language, and the listener's reply back into the family's language (native script) |
 | **Bulbul v4 Flash** — Text-to-speech | ✅ Working | `bulbul:v4-flash` via `textToSpeech.convert()` | Speaks the localized digest and the localized voice reply aloud with a language-specific speaker persona |
+| **Dictate** — Native-language note tidy-up | ✅ Working | `dictate-v1-2026-11-11` via `dictate.transcribe()` (`/v2/dictate`) | Second "add note" path: cleans a voice note in its own language with punctuation, filler removal and a family-name vocabulary; `corrections` are shown in the API response |
+| **Token Factory** — Embeddings | ✅ Working | `embeddinggemma-2` via `client.fetch("https://api.sarvam.ai/v2/embeddings")` | Embeds saved digests and the user's question (768-dim vectors, task prefixes) to power "Ask your archive" semantic search ranked by cosine similarity |
 
-All five calls go through the official [`sarvamai`](https://www.npmjs.com/package/sarvamai) JavaScript SDK (`1.1.25`) from server-side Route Handlers only. Prism probabilities are calibrated reads, not facts; if Prism fails the digest still returns without triage.
+All seven calls go through the official [`sarvamai`](https://www.npmjs.com/package/sarvamai) JavaScript SDK (`1.1.25`) from server-side Route Handlers only. Prism probabilities are calibrated reads, not facts; if Prism fails the digest still returns without triage. Dictate falls back to the raw transcript when its clean-up step is unavailable (`degraded`), and archive search runs over at most 12 saved digests per search.
+
+## Verified before shipping (Dec 28)
+
+- `npm run lint` and `npm run build` pass on Next.js 16.5.3; routes built: `/api/dictate`, `/api/digest`, `/api/reply`, `/api/search`, `/api/speak`, `/api/transcribe`.
+- Live on Vercel: home page 200, `/demo/awaaz-demo.mp4` 200 `video/mp4` (21,641,009 bytes), poster 200.
+- **Dictate** against the production build (`note-te.wav`, `te-IN`, names `Nannamma`, `Chinni`, `Rohan`): HTTP 200 in ~9.9 s of audio, finished Telugu note, `corrections: [{ heard: "రోహన్", wrote: "Rohan", source: "vocabulary" }]`, `degraded: null`.
+- **Archive search** against the production build (3 sample digests, question "When did Chinni talk about exams?"): HTTP 200, exam digest ranked #1 at 0.8043, others 0.6658 / 0.6147.
+- **Demo take** recorded live: 3 Saaras calls, 1 Prism-triaged 105B digest, 2 Mayura translations, 2 Bulbul voices, zero console errors.
 
 ## Tech stack
 
@@ -89,11 +104,12 @@ npm run dev
 Open [http://localhost:3000](http://localhost:3000), allow microphone access, and:
 
 1. Build your **family circle** (family name + members and the language each speaks); tap **Speak** or **Listen** on a member to fill the studio in one go. Or tap **Copy invite link** and open the link on another device to carry the circle there.
-2. Record or upload a voice note for each family member (e.g. Mummy, Papa, Rohan) and press **Add this note to the digest**.
+2. Record or upload a voice note for each family member (e.g. Mummy, Papa, Rohan) and press **Add this note to the digest** (Saaras translates it to English) — or **Tidy in original language · Dictate** to keep the note in its own language, cleaned up with family names spelled your way.
 3. Enter who is listening (e.g. Dadi) and pick their language.
 4. Press **Create digest & voice note** — Prism triage chips, the digest and its spoken audio appear on the right (and the digest is saved in this browser for replay).
 5. Play the audio, download the WAV, or share the digest text.
 6. In the **Reply loop** box, record or upload the listener's reply in their language — it comes back localized in the family's language, voiced by Bulbul, and saved with the digest.
+7. Once you have saved digests, use **Ask your archive** (Token Factory · EmbeddingGemma 2) to search them by meaning and open the best match.
 
 > **Never commit `.env.local`.** It is already ignored by git. Share only `.env.example`.
 
@@ -143,6 +159,20 @@ Next.js Route Handler ──► speechToText.transcribe()   model: saaras:v4, mo
    │  ◄── { replyEnglish, replyLocalized, scriptLanguageCode, detectedLanguageCode, translated, translateWarning }
    │
    │ 5. POST /api/speak  { text: replyLocalized, languageCode: scriptLanguageCode }  → reply voiced by Bulbul
+   │
+   │ 6. POST /api/dictate  (multipart: file, languageCode, names JSON)   [optional note path]
+   ▼
+Next.js Route Handler ──► SarvamAIClient.dictate.transcribe()
+   │                        model: dictate-v1, mode: transcribe, style.preset: clean,
+   │                        vocabulary: [{ word: family name }]
+   │  ◄── { text (tidied native note), transcript, corrections, degraded, languageCode }
+   │  → added as a note labelled "Dictate · tidied <language>" and read by 105B in step 2
+   │
+   │ 7. POST /api/search  { query, documents: [{ id, title, text }] }   [Ask your archive]
+   ▼
+Next.js Route Handler ──► SarvamAIClient.fetch("https://api.sarvam.ai/v2/embeddings")
+   │                        model: embeddinggemma-2, input: [doc prefixes..., query prefix]
+   │  ◄── 768-dim vectors  → cosine similarity → ranked [{ id, score }]
    ▼
 Browser — plays the digest and the reply, keeps up to 12 digests + the family circle in localStorage
 ```
@@ -152,9 +182,11 @@ Browser — plays the digest and the reply, keeps up to 12 digests + the family 
 | Route | Method | Input | Output |
 | --- | --- | --- | --- |
 | `/api/transcribe` | POST (multipart) | `file`, `languageCode`, `mode` (`transcribe` \| `translate`) | `transcript`, `languageCode`, `languageProbability`, `requestId` |
+| `/api/dictate` | POST (multipart) | `file` (≤30 s, ≤10 MB), `languageCode` (`unknown` to auto-detect), `names` (JSON array of family names → vocabulary) | `text` (tidied native note), `transcript`, `languageCode`, `model`, `degraded`, `corrections[]` (`heard`, `wrote`, `source`), `usage`, `requestId` |
 | `/api/digest` | POST (JSON) | `recipientName`, `recipientLanguage`, `familyName` (optional), `notes[]` (`speaker`, `text`, `languageCode`) | `title`, `digest`, `highlights`, `questions`, `scriptEnglish`, `scriptLocalized`, `scriptLanguageCode`, `translated`, `triage` (`urgent`, `urgentProbability`, `tone`, `toneLabel`, `toneProbability`, `careScore`, `careLabel`, `careMax`, `model`), request IDs |
 | `/api/reply` | POST (multipart) | `file`, `languageCode` (`unknown` to auto-detect), `targetLanguageCode` | `replyEnglish`, `replyLocalized`, `scriptLanguageCode`, `targetLanguageCode`, `detectedLanguageCode`, `detectedLanguageLabel`, `translated`, `translateWarning`, request IDs |
 | `/api/speak` | POST (JSON) | `text`, `languageCode` | `audioBase64` (WAV), `mimeType`, `speaker`, `requestId` |
+| `/api/search` | POST (JSON) | `query` (≤300 chars), `documents[]` (`id`, `title`, `text`; up to 12) | `query`, `model` (`embeddinggemma-2`), `provider` (`sarvam-token-factory`), `results[]` (`id`, `score` cosine similarity) |
 
 ### Limits & safety
 
@@ -164,6 +196,8 @@ Browser — plays the digest and the reply, keeps up to 12 digests + the family 
 - Audio is never written to disk by the app. Notes and generated audio live only in the browser tab; refreshing clears the unsaved studio state. The **family circle** (`awaaz.roster.v1`) and **saved digests** (`awaaz.digests.v1`, max 12) are kept in this browser's `localStorage` only — nothing is sent to a server to store them. Invite links carry the roster in the URL (`/?join=…`).
 - If Mayura fails, the digest still returns in English with a visible notice and is voiced in English rather than failing the whole loop. The reply loop does the same: it returns `translated: false` with `translateWarning` and voices the English reply.
 - If Sarvam Prism fails, `/api/digest` still returns the digest with `triage: null`; the Prism read is a calibrated triage hint (default `URGENT_THRESHOLD = 0.75`), not a medical judgment.
+- **Dictate** accepts clips up to 30 s and 10 MB; `/api/dictate` passes at most 24 family names (40 chars each, de-duplicated) as vocabulary. No audio is stored. If Dictate's finishing step is unavailable, `degraded` is set and the raw transcript is used as the note.
+- **Token Factory archive search** only embeds text the browser already holds (≤12 saved digests, ≤4,000 chars each) and the user's question; nothing is stored server-side. The SDK has no embeddings resource yet, so `/api/search` uses the SDK's authenticated passthrough (`client.fetch`) to the absolute `/v2/embeddings` URL. Scores are cosine similarities, shown as a rough "% match" rather than a calibrated probability.
 - An empty reply transcript returns HTTP 422 with a friendly "Saaras didn't catch any words" error; unsupported languages and missing files return HTTP 400 before any Sarvam call.
 
 ## Project structure
@@ -174,18 +208,24 @@ awaaz/
 │  ├─ app/
 │  │  ├─ api/
 │  │  │  ├─ transcribe/route.ts   # Saaras v4 speech-to-text (+ translate mode)
+│  │  │  ├─ dictate/route.ts      # Dictate: tidy a note in its own language with family-name vocabulary
 │  │  │  ├─ digest/route.ts       # Sarvam Prism triage + 105B digest + Mayura translation
 │  │  │  ├─ reply/route.ts        # Listener voice reply: Saaras translate → Mayura to family language
+│  │  │  ├─ search/route.ts       # Token Factory EmbeddingGemma 2 semantic archive search
 │  │  │  └─ speak/route.ts        # Bulbul v4 Flash speech (digest + reply)
+│  │  ├─ demo/
+│  │  │  ├─ awaaz-demo.mp4        # 2:52 live demo (Telugu + Kannada captions)
+│  │  │  ├─ awaaz-demo.srt        # Captions sidecar
+│  │  │  └─ awaaz-demo-poster.png # Poster frame
 │  │  ├─ transcribe/page.tsx      # Day 1 single-note transcriber
 │  │  ├─ globals.css              # Tailwind v4 + theme
 │  │  ├─ layout.tsx               # Metadata + fonts
-│  │  └─ page.tsx                 # Family digest landing page (Day 3)
+│  │  └─ page.tsx                 # Family digest landing page (Day 4)
 │  ├─ components/
-│  │  ├─ FamilyDigestStudio.tsx   # Multi-note → digest → audio → saved digests UI
+│  │  ├─ FamilyDigestStudio.tsx   # Multi-note → digest → audio → saved digests UI (Saaras + Dictate note paths)
 │  │  ├─ FamilyCircle.tsx         # Family roster, Speak/Listen quick-fill, invite link
 │  │  ├─ VoiceReplyPanel.tsx      # Record/upload reply → localized reply → Bulbul replay
-│  │  ├─ SavedDigests.tsx         # Past digests kept in this browser (open & replay, delete)
+│  │  ├─ SavedDigests.tsx         # Past digests kept in this browser (open & replay, search archive, delete)
 │  │  └─ TranscribeStudio.tsx     # Single-note recorder UI
 │  ├─ hooks/
 │  │  └─ use-audio-recorder.ts    # MediaRecorder hook capped at 30 s
@@ -214,8 +254,8 @@ awaaz/
 - [x] **Day 2 — Core loop:** Saaras translate + Sarvam 105B digest + Mayura translation + Bulbul voice in 10 Indian languages + English; live on Vercel.
 - [x] **Day 3 — Family habit:** Sarvam Prism triage, family circle with invite link, saved digests, and the voice reply loop (Saaras → Mayura → Bulbul).
 - [x] **Day 4 — Depth:** 2:52 live demo video with Telugu + Kannada captions, SRT and poster; demo link in the app header; README demo + proof section.
-- [ ] **Day 4–5 — More Sarvam depth, fresh social posts, final submission.**
-- [ ] **Day 5 — Submit:** final checks and submission.
+- [x] **Day 4 — More Sarvam depth:** Dictate tidy native-language notes (family-name vocabulary) and Token Factory (EmbeddingGemma 2) "Ask your archive" semantic search; 5 fresh X posts submitted to the hackathon wall.
+- [ ] **Day 5 — Submit:** final checks, README polish and final submission before 12 AM IST Dec 30.
 
 See [ROADMAP.md](./ROADMAP.md) for the scoring plan.
 

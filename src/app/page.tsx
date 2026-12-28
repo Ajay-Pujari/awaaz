@@ -37,6 +37,20 @@ const PIPELINE_STEPS = [
     body: "Bulbul reads the digest in a warm, natural voice, so grandparents can simply press play and listen.",
     tone: "text-rose-700",
   },
+  {
+    step: "06",
+    product: "Dictate",
+    title: "Tidies notes in their own language",
+    body: "Prefer the family's exact words? Dictate cleans up a voice note in its original language — fillers out, punctuation in, family names spelled your way.",
+    tone: "text-teal-700",
+  },
+  {
+    step: "07",
+    product: "Token Factory",
+    title: "Finds any past digest by meaning",
+    body: "EmbeddingGemma 2 on Token Factory turns saved digests into vectors, so \"Ask your archive\" finds the update you half-remember in plain words.",
+    tone: "text-sky-700",
+  },
 ];
 
 const WHY_CARDS = [
@@ -53,7 +67,7 @@ const WHY_CARDS = [
   {
     tag: "Now in Awaaz",
     title: "Family circle, replays & voice replies",
-    body: "Build your family circle once, replay any saved digest, and let the listener answer back by voice — carried into the family's language and spoken aloud.",
+    body: "Build your family circle once, replay any saved digest, search them by meaning, and let the listener answer back by voice — carried into the family's language and spoken aloud.",
   },
 ];
 
@@ -106,7 +120,7 @@ export default function Home() {
         <section className="mx-auto max-w-3xl text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50/80 px-3 py-1 text-xs font-semibold text-indigo-800">
             <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
-            Day 3 · Family circle, voice replies &amp; saved digests
+            Day 4 · 2:52 demo, Dictate tidy notes &amp; archive search
           </span>
           <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-stone-900 sm:text-5xl">
             Distance fades when family{" "}
@@ -122,7 +136,7 @@ export default function Home() {
               10 Indian languages + English
             </span>
             <span className="rounded-full border border-stone-200 bg-white/70 px-3 py-1 backdrop-blur">
-              5 Sarvam products in one loop
+              7 Sarvam products in one loop
             </span>
             <span className="rounded-full border border-stone-200 bg-white/70 px-3 py-1 backdrop-blur">
               Voice replies + saved replays
@@ -140,10 +154,10 @@ export default function Home() {
               How the loop works
             </p>
             <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-stone-900">
-              Five Sarvam products, one family moment
+              Seven Sarvam products, one family moment
             </h2>
           </div>
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {PIPELINE_STEPS.map((item) => (
               <div
                 key={item.product}

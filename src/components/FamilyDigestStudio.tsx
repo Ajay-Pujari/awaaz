@@ -60,6 +60,8 @@ type DigestNote = {
   requestId: string | null;
   /** True when the note was tidied in its own language by Sarvam Dictate. */
   dictated?: boolean;
+  /** True when the note's text was read from a prescription/report/notice by Document AI. */
+  document?: boolean;
 };
 
 /** Raw shape returned by POST /api/digest before the browser adds its own fields. */
@@ -171,6 +173,7 @@ const PIPELINE = [
   { step: "5 · Speaks", product: "Bulbul v4 Flash", tone: "bg-rose-500" },
   { step: "6 · Tidies", product: "Dictate", tone: "bg-teal-500" },
   { step: "7 · Recalls", product: "Token Factory", tone: "bg-sky-500" },
+  { step: "8 · Reads", product: "Document AI", tone: "bg-orange-500" },
 ] as const;
 
 export default function FamilyDigestStudio() {
@@ -183,6 +186,7 @@ export default function FamilyDigestStudio() {
   const [draftAudio, setDraftAudio] = useState<DraftAudio | null>(null);
   const [isAddingNote, setIsAddingNote] = useState(false);
   const [isTidyingNote, setIsTidyingNote] = useState(false);
+  const [isReadingDocument, setIsReadingDocument] = useState(false);
   const [composerError, setComposerError] = useState<string | null>(null);
 
   const [recipientName, setRecipientName] = useState("");
@@ -237,7 +241,8 @@ export default function FamilyDigestStudio() {
     };
   }, []);
 
-  const isBusy = isDigesting || isSpeaking || isAddingNote || isTidyingNote;
+  const isBusy =
+    isDigesting || isSpeaking || isAddingNote || isTidyingNote || isReadingDocument;
   const notesFull = notes.length >= MAX_NOTES;
   const selectedLanguage = RECIPIENT_LANGUAGES.find(
     (language) => language.code === recipientLanguage,
@@ -362,6 +367,7 @@ export default function FamilyDigestStudio() {
   }
 
   async function startRecording() {
+    if (isBusy) return;
     setComposerError(null);
     clearDraftAudio();
 
@@ -459,7 +465,7 @@ export default function FamilyDigestStudio() {
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file) return;
+    if (!file || isBusy) return;
 
     setComposerError(null);
     if (notesFull) {
@@ -628,6 +634,92 @@ export default function FamilyDigestStudio() {
       );
     } finally {
       setIsTidyingNote(false);
+    }
+  }
+
+  /**
+   * Third way to add context: upload a prescription, lab report or notice
+   * (image or PDF). Server-side Document AI (Sarvam Vision) parses it into
+   * text, which joins the digest as a note so 105B can include what the
+   * document actually says.
+   */
+  async function handleDocumentUpload(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || isBusy || isRecording) return;
+
+    setComposerError(null);
+    if (notesFull) {
+      setComposerError(
+        `You have ${MAX_NOTES} notes in this digest. Remove one to add another.`,
+      );
+      return;
+    }
+    if (file.size === 0) {
+      setComposerError("That document file is empty. Choose another photo or PDF.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      setComposerError("That document is larger than 10 MB. Use a smaller photo or PDF.");
+      return;
+    }
+
+    setIsReadingDocument(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("languageCode", spokenLanguage);
+
+      const response = await fetch("/api/document", {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await response.json().catch(() => null)) as {
+        text?: string;
+        jobId?: string;
+        language?: string | null;
+        error?: string;
+      } | null;
+
+      if (!response.ok) {
+        throw new Error(
+          data?.error ||
+            `Document AI could not read that document (HTTP ${response.status}).`,
+        );
+      }
+
+      const text = (data?.text ?? "").trim();
+      if (!text) {
+        throw new Error(
+          "Document AI didn't find readable text in that file. Try a sharper photo.",
+        );
+      }
+
+      setNotes((previous) => [
+        ...previous,
+        {
+          id: crypto.randomUUID(),
+          speaker: file.name.replace(/\.[^.]+$/, "").slice(0, 30) || "Family document",
+          transcript: text,
+          languageCode:
+            data?.language && getLanguage(data.language)
+              ? data.language
+              : spokenLanguage !== "unknown"
+                ? spokenLanguage
+                : null,
+          requestId: data?.jobId ?? null,
+          document: true,
+        },
+      ]);
+      clearResult();
+    } catch (err) {
+      setComposerError(
+        err instanceof Error
+          ? err.message
+          : "Could not read that document. Please try again.",
+      );
+    } finally {
+      setIsReadingDocument(false);
     }
   }
 
@@ -814,11 +906,11 @@ export default function FamilyDigestStudio() {
         </div>
         <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-          7 Sarvam products
+          8 Sarvam products
         </span>
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
+      <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
         {PIPELINE.map((item) => (
           <div
             key={item.product}
@@ -1074,6 +1166,59 @@ export default function FamilyDigestStudio() {
               (names, punctuation, fillers) and keeps the note in its original
               language instead of translating it.
             </p>
+
+            <div className="mt-3 rounded-xl border border-orange-200 bg-orange-50/70 p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-orange-900">
+                  Prescription, lab report or notice?
+                </p>
+                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-orange-800 ring-1 ring-orange-200">
+                  Document AI
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] leading-relaxed text-stone-600">
+                Upload a photo or PDF. Sarvam Document AI reads it into text
+                and adds it as a note, so 105B can include what the document
+                actually says.
+              </p>
+              <label
+                className={`mt-2 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-orange-300 bg-white px-3 py-2 text-xs font-medium text-orange-900 shadow-sm transition hover:bg-orange-50 focus-within:ring-2 focus-within:ring-orange-200 ${
+                  isReadingDocument ||
+                  isAddingNote ||
+                  isTidyingNote ||
+                  isRecording ||
+                  isDigesting ||
+                  isSpeaking ||
+                  notesFull
+                    ? "cursor-not-allowed opacity-50"
+                    : ""
+                }`}
+              >
+                {isReadingDocument ? (
+                  <>
+                    <Spinner />
+                    Document AI is reading it…
+                  </>
+                ) : (
+                  "Upload document (image or PDF)"
+                )}
+                <input
+                  type="file"
+                  accept="image/*,application/pdf"
+                  className="sr-only"
+                  onChange={handleDocumentUpload}
+                  disabled={
+                    isReadingDocument ||
+                    isAddingNote ||
+                    isTidyingNote ||
+                    isRecording ||
+                    isDigesting ||
+                    isSpeaking ||
+                    notesFull
+                  }
+                />
+              </label>
+            </div>
           </div>
 
           {notes.length > 0 ? (
@@ -1097,6 +1242,10 @@ export default function FamilyDigestStudio() {
                           {note.languageCode
                             ? getLanguageLabel(note.languageCode)
                             : "native note"}
+                        </span>
+                      ) : note.document ? (
+                        <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[11px] font-medium text-orange-900">
+                          Document AI · parsed
                         </span>
                       ) : note.languageCode ? (
                         <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">
@@ -1220,9 +1369,10 @@ export default function FamilyDigestStudio() {
 
           <p className="mt-3 text-xs leading-relaxed text-stone-500">
             Saaras → Prism → 105B → Mayura → Bulbul, with Dictate to tidy notes
-            in their own language and Token Factory (EmbeddingGemma 2) to
-            search saved digests. Notes and audio are never stored on the
-            server; your family circle and saved digests stay in this browser.
+            in their own language, Document AI to read a prescription or notice
+            into a note, and Token Factory (EmbeddingGemma 2) to search saved
+            digests. Notes and audio are never stored on the server; your
+            family circle and saved digests stay in this browser.
           </p>
         </div>
 

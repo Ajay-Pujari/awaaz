@@ -51,6 +51,13 @@ const PIPELINE_STEPS = [
     body: "EmbeddingGemma 2 on Token Factory turns saved digests into vectors, so \"Ask your archive\" finds the update you half-remember in plain words.",
     tone: "text-sky-700",
   },
+  {
+    step: "08",
+    product: "Document AI",
+    title: "Reads a prescription or notice",
+    body: "Upload a photo or PDF of a prescription, lab report or school notice. Sarvam Document AI parses it into text and adds it as a note for 105B.",
+    tone: "text-orange-700",
+  },
 ];
 
 const WHY_CARDS = [
@@ -120,7 +127,7 @@ export default function Home() {
         <section className="mx-auto max-w-3xl text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50/80 px-3 py-1 text-xs font-semibold text-indigo-800">
             <span className="h-1.5 w-1.5 rounded-full bg-indigo-600" />
-            Day 4 · 2:52 demo, Dictate tidy notes &amp; archive search
+            Day 4 · 2:52 demo, Dictate, Document AI &amp; archive search
           </span>
           <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.08] tracking-tight text-stone-900 sm:text-5xl">
             Distance fades when family{" "}
@@ -136,7 +143,7 @@ export default function Home() {
               10 Indian languages + English
             </span>
             <span className="rounded-full border border-stone-200 bg-white/70 px-3 py-1 backdrop-blur">
-              7 Sarvam products in one loop
+              8 Sarvam products in one loop
             </span>
             <span className="rounded-full border border-stone-200 bg-white/70 px-3 py-1 backdrop-blur">
               Voice replies + saved replays
@@ -154,7 +161,7 @@ export default function Home() {
               How the loop works
             </p>
             <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-stone-900">
-              Seven Sarvam products, one family moment
+              Eight Sarvam products, one family moment
             </h2>
           </div>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

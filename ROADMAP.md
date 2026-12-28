@@ -74,9 +74,20 @@
 - [x] Publish demo assets in `public/demo/` (`awaaz-demo.mp4` 21.6 MB, `awaaz-demo.srt`, `awaaz-demo-poster.png`) and add **"Watch 2:52 demo"** to the app header.
 - [x] README: demo section with poster, story, live artifacts, SRT link, product-call flow; roadmap updated.
 - [x] `npm run build` + `npm run lint`; commit + push (streak day 4).
-- [ ] Submit the demo video (+ any new products) through **Send an update** → triggers re-review for demo video (+10), project score, and stage.
-- [ ] Add 1–2 meaningful Sarvam products (verify docs + a real call before claiming; candidates: Token Factory / Dictate / Document AI / Voice Agents).
-- [ ] Post 5 fresh X posts today with real demo screenshots/poster (required tags + hashtag), submit each via **Add a social post** (+4 each, max 5 counted/day), check the pending Day 3 X post.
+- [x] Submit the demo video through **Send an update** (~09:52 IST, products: 105B, Prism, Saaras, Bulbul, Mayura) → "We've got your update", pending review (reviews ~3 h; demo +10, project score).
+- [x] **Dictate** (`/api/dictate`, `dictate.transcribe()`, `mode: "transcribe"`, `style.preset: "clean"`, family-name `vocabulary`): "Tidy in original language · Dictate" note path in the studio. Live-tested local + Vercel: Telugu note tidied, `corrections: [{ heard: "రోహన్", wrote: "Rohan", source: "vocabulary" }]`.
+- [x] **Token Factory** (`/api/search`, EmbeddingGemma 2 via `client.fetch("https://api.sarvam.ai/v2/embeddings")`, 768-dim, task prefixes): "Ask your archive" semantic search in `SavedDigests`. Live-tested local + Vercel: exam question ranked the exam digest #1 (0.80 vs 0.66).
+- [x] **Document AI** (`/api/document`, `docAi.parse()` → `getStatus()` → `getResults()`, `sarvam-vision-v1`, `output_format: "md"`): "Upload document (image or PDF)" adds parsed text as a "Document AI · parsed" note. Local test: PNG poster → 1 page, readable blocks in ~4.7 s.
+- [x] Submitted update with **7 products** (+ Dictate, Token Factory) (~10:00 IST Dec 28) → "We've got your update", pending review; commit `f9fdc5d` pushed; live Vercel home + `/api/search` + `/api/dictate` verified.
+- [x] Commit `477760c` pushed: Document AI route + UI + README; update submitted with **8 products** (adds Document AI); live `/api/document` verified on Vercel (HTTP 200, 8.5 s, readable text from PNG poster).
+- [x] Playwright UI smoke test on the production build (`day4-depth-qa.js`): Dictate upload → "Dictate · tidied Telugu" note; Document AI upload → "Document AI · parsed" note; archive search → exam digest ranked #1 at 81% (others 71%, 66%); zero console errors.
+- [x] **5 fresh X posts** today (Dec 28), each with a real demo frame/poster, required tags + hashtag, submitted via Add a social post ("We've got your post"):
+  1. 2:52 demo launch (poster): https://x.com/ajaypujari0/status/2137403481829093592
+  2. Pipeline explainer (digest frame): https://x.com/ajaypujari0/status/2137403842555990520
+  3. Telugu digest spotlight (Telugu caption frame): https://x.com/ajaypujari0/status/2137403973678318018
+  4. Kannada voice-reply loop (Kannada caption frame): https://x.com/ajaypujari0/status/2137404178532327554
+  5. Prism triage 3% vs 97% (Prism reading frame): https://x.com/ajaypujari0/status/2137404383059149142
+- [ ] Check board after reviews land (~13:00+ IST): demo +10, Day 4 streak +5, 5 X posts (+4 each), pending Day 3 X post (+4), 8 products (40 → 55), project score re-review.
 
 ## Day 5 — Dec 29 — Harden + submit early
 - [ ] Incognito + second-device QA on the live link; fix blockers only.
@@ -84,6 +95,21 @@
 - [ ] Post 5 more (before 12 AM IST), keep streak day 5 (+15 bonus).
 - [ ] Verify all posts approved + feedback form done.
 - [ ] Final submission with repo, live URL, demo video, description.
+
+## Dec 28 morning gap analysis (live board 08:08 IST snapshot)
+
+Ajay **165 pts** (rank 788 of 6,427) vs leader Swastik Biswas **301 pts** — 136 behind. Formula: `st + prods + dp + xp + qp + pts + cp`.
+
+| Area | Ajay | Swastik | Gap | Why Ajay was low | What Dec 28 changed |
+| --- | --- | --- | --- | --- | --- |
+| Stage | 30 | 30 | 0 | Both Building; Shipped (50) needs final submission review | — |
+| Products | 40 (5) | 70 (11) | **−30** | Only 5 integrated; extra products are +5 each | + Dictate, Token Factory, Document AI → **8 products = 55** (+15, pending review) |
+| Build streak | 15 (3 days) | 20 (4 days) | **−5** | Day 4 commit not yet counted | Day 4 commits pushed (`e4b09b7`, `f9fdc5d`, `477760c`) → Day 4 +5, Day 5 + bonus pending |
+| Languages/live/demo/README | 35 | 45 | **−10** | `demo: false` — no demo video existed | 2:52 Telugu+Kannada demo published + linked in README/header, update submitted ('demo' +10, pending) |
+| Project score | 27/50 | 46/50 | **−19** | Thin proof/depth before; reviewers score Does it work / Sarvam depth / Usefulness / Originality / Polish | 8 products in code, live demo, Verified section, Playwright QA, README architecture + API tables → re-review triggered |
+| Posts | 8 (2) | 80 (20) | **−72** | Never posted daily; max 5/day is a hard cap | 5 fresh X posts with real frames submitted (+20, pending); Day 3 post pending (+4). Max reachable by Dec 29 = 13 approved ≈ 52 |
+| Feedback | 10 | 10 | 0 | — | — |
+| **Total** | **165** | **301** | **−136** | | **Pending approvals worth ≈ +60–65 (products 15, demo 10, streak 5, posts 20+4, project lift)** |
 
 ## Points tracker (projected)
 

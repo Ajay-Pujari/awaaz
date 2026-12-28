@@ -279,7 +279,7 @@ awaaz/
 │     ├─ awaaz-types.ts           # Digest, triage, reply, roster types
 │     ├─ awaaz-store.ts           # localStorage stores (useSyncExternalStore) + invite codec + sample seeding
 │     ├─ audio-utils.ts           # Time formatting, mime picking, base64 → Blob
-│     ├─ site.ts                  # Site URLs, pipeline steps, quick tour, Pujari sample, demo chapters
+│     ├─ site.ts                  # Site URLs, pipeline steps, Pujari sample, demo chapters
 │     └─ sarvam-server.ts         # Shared SDK client + friendly error mapping
 ├─ .env.example                   # Safe template (no secrets)
 ├─ ROADMAP.md                     # Build plan + scoring tracker
@@ -301,8 +301,9 @@ awaaz/
 - [x] **Day 3 — Family habit:** Sarvam Prism triage, family circle with invite link, saved digests, and the voice reply loop (Saaras → Mayura → Bulbul).
 - [x] **Day 4 — Depth:** 2:52 live demo video with Telugu + Kannada captions, SRT and poster; demo link in the app header; README demo + proof section.
 - [x] **Day 4 — More Sarvam depth:** Dictate tidy native-language notes (family-name vocabulary), Token Factory (EmbeddingGemma 2) "Ask your archive" semantic search, and Document AI parsing for prescriptions/reports/notices; 5 fresh X posts submitted to the hackathon wall.
-- [x] **Day 5 — End-product polish (built locally, uncommitted until after midnight):** `/demo` page with a chaptered video player and WebVTT captions, one-tap Pujari family sample with `/?sample=1` deep link, typed notes, shared header/footer, branded icons + web manifest + Open Graph/Twitter cards, `sitemap.xml` + `robots.txt`, `error.tsx` / `not-found.tsx` / `global-error.tsx`, and full metadata; Playwright QA passed on the local production build.
-- [ ] **Day 5 — Submit:** commit and push after midnight, final checks, and the final submission before 12 AM IST Dec 30.
+- [x] **Day 5 — End-product polish (`661aef3`, live):** editorial pass (warm paper, Instrument Serif + Geist, plain-spoken copy), `/demo` page with a chaptered video player and WebVTT captions, one-tap Pujari family sample with `/?sample=1` deep link, typed notes, shared header/footer, branded icons + web manifest + Open Graph/Twitter cards, `sitemap.xml` + `robots.txt`, `error.tsx` / `not-found.tsx` / `global-error.tsx`, and full metadata; Playwright QA passed on the production build and the Vercel deploy was verified.
+- [x] **Day 5 — Share + update:** 5 fresh X posts with live screenshots (demo page, sample family, digest + Kannada reply, 8 APIs, shipped build) and a LinkedIn post, all submitted to the wall; leaderboard update sent with 8 products and `/demo` as the demo link.
+- [ ] **Day 5 — Final submission:** the site's update form is leaderboard-only; final submission details are shared on Discord (Sarvam AI server) before Dec 30 and still need to be completed there before 12 AM IST Dec 30.
 
 See [ROADMAP.md](./ROADMAP.md) for the scoring plan.
 

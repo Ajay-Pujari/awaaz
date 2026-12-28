@@ -89,7 +89,7 @@
   5. Prism triage 3% vs 97% (Prism reading frame): https://x.com/ajaypujari0/status/2137404383059149142
 - [ ] Check board after reviews land (~13:00+ IST): demo +10, Day 4 streak +5, 5 X posts (+4 each), pending Day 3 X post (+4), 8 products (40 → 55), project score re-review.
 
-### Dec 28 night — End-product build (local only, uncommitted; awaiting go-ahead after midnight)
+### Dec 28 night → Dec 29 — End-product build (committed `661aef3`, pushed, live)
 - [x] **`/demo` page** (`src/app/demo/page.tsx` + `DemoPlayer.tsx`): 2:52 HTML5 video with the WebVTT caption track on by default (38 cues), 7 clickable chapters that seek + highlight as it plays, MP4/SRT downloads, "what actually ran" artifact list, and **Open the sample family in Awaaz** → `/?sample=1#studio`.
 - [x] **One-tap sample family:** "Try the sample family" banner on an empty studio seeds the family circle + 2 notes + Nannamma as Telugu listener; `/?sample=1` auto-loads it on mount and strips the query param. Typed notes + source badges (Sample / Dictate / Document AI / Typed) in the studio.
 - [x] **Shared chrome + pages:** `src/lib/site.ts` single source of truth (links, 8-step pipeline, sample, chapters); `SiteHeader`/`SiteFooter` across `/`, `/demo`, `/transcribe`; landing page rewritten; `/transcribe` copy refreshed ("Single-note transcriber · Saaras v4", back link).
@@ -97,14 +97,23 @@
 - [x] **Brand + metadata:** `icon.svg`, `public/awaaz-icon.svg`, `favicon-32.png`, `icons/icon-192.png`, `icon-512.png`, `icon-maskable-512.png`, `apple-touch-icon.png`; `manifest.ts`; `opengraph-image.png` / `twitter-image.png` (1200×630) with `.alt.txt`; `robots.ts`, `sitemap.ts` (constant date, static); full metadata + viewport theme colour in `layout.tsx`; explicit `og:image`/`twitter:image` on `/demo` + `/transcribe`.
 - [x] **Resilience:** `error.tsx` (`retry()` per Next 16 API), `global-error.tsx`, `not-found.tsx`.
 - [x] **QA:** `npm run lint` + `npm run build` pass; final Playwright run on `next start -p 3100` — live sample → digest → Telugu audio, archive search, Kannada voice reply, Dictate, Document AI, `/demo` video + captions + chapters + CTA, `/transcribe`, 404, metadata/OG/sitemap/robots/manifest, no overflow at 390/820/1440 px. Fixed a mobile header bug where pill `inline-flex` overrode `hidden` (only brand + primary pill now show at 390 px).
-- [ ] Commit + push after midnight (awaiting Ajay's signal), then Day 5 X posts, LinkedIn post, and updates.
+- [x] Committed `661aef3` "Day 5: editorial end-product pass, /demo player, sample family, icons + metadata" and pushed to `main` after midnight (00:19 IST Dec 29); Vercel auto-deploy verified live (home, `/demo`, manifest, sitemap, robots, VTT).
 
 ## Day 5 — Dec 29 — Harden + submit early
-- [ ] Incognito + second-device QA on the live link; fix blockers only.
-- [ ] Repo audit: public, no secrets, README setup accurate, products visible, live link works.
-- [ ] Post 5 more (before 12 AM IST), keep streak day 5 (+15 bonus).
-- [ ] Verify all posts approved + feedback form done.
-- [ ] Final submission with repo, live URL, demo video, description.
+- [x] Repo audit: `Ajay-Pujari/awaaz` is public, only `.env.example` is tracked (no keys/secrets), README setup steps match the app, live link works, 8 Sarvam products visible in code/README.
+- [x] Production deploy QA (headless Edge, 1440×900): editorial home, `/demo` video 172.08 s with 38 VTT cues + 7 chapters + sample CTA, sample → live digest → Telugu audio, archive search, Kannada voice reply, Dictate, Document AI, `/transcribe`, 404; no overflow, no unexpected console errors. Physical second-device check still worth a quick manual look.
+- [x] **5 fresh X posts** (Dec 29, ~00:45 IST), each with a live screenshot from https://awaaz-chi-dun.vercel.app, `@SarvamAI`, `@SarvamForDevs`, `#SarvamYearEndHackathon`, each submitted via Add a social post (all 200, pending review):
+  1. `/demo` chaptered player: https://x.com/ajaypujari0/status/2137623435237044320
+  2. One-tap Pujari sample family: https://x.com/ajaypujari0/status/2137623625390055489
+  3. Live Telugu digest + Kannada voice reply: https://x.com/ajaypujari0/status/2137623723989696706
+  4. Eight Sarvam APIs pipeline: https://x.com/ajaypujari0/status/2137623856307474857
+  5. Day 5 shipped build + live/repo links: https://x.com/ajaypujari0/status/2137623987391979795
+- [x] **LinkedIn post** published (replaces the earlier launch card): https://www.linkedin.com/feed/update/urn:li:activity:7543363230497202176/ — submitted to `/api/post` (200; 6th submission of the day, only 5/day count for points).
+- [x] **Day 5 leaderboard update** sent (~00:49 IST Dec 29): email, name, team Lucky's Logic, Discord `ajaypujari.`, repo, live, video `https://awaaz-chi-dun.vercel.app/demo`, all 8 products → "We've got your update", pending review.
+- [ ] **Final submission:** sarvam.ai update form is leaderboard-only; FAQ says final submission details are shared on Discord before the hackathon ends. Discord is not logged in in the browser — Ajay must open https://discord.com/invite/5rAsykttcs, read #rules / announcements for the final submission form, and submit repo + live + demo + description + track (Call Family More) before 12 AM IST Dec 30.
+- [ ] Check board after 08:00 IST (reviews resume): expect 5 X posts (+20), Day 5 streak (+5), stage re-review (Building 30 → Shipped 50 if final submission is in), project score re-review, demo link review.
+- [x] Product feedback form (Tally) — already approved on the board (`cp: 10`, counts once).
+- Board snapshot ~00:40 IST Dec 29 (before Day 5 review): **234 pts, rank 443 of 6,427** — st 30 (Building), prods 55 (8 products approved), dp 20 (4 build days), xp 45 (10 languages, live, demo, README), qp 46/50, pts 28 (7 posts approved), cp 10. Leaders at 301 (Shipped 50, 11 products, 20 posts, full streak).
 
 ## Dec 28 morning gap analysis (live board 08:08 IST snapshot)
 

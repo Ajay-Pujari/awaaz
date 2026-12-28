@@ -5,7 +5,8 @@
 Awaaz helps families stay close across distances and languages. Members send voice notes in the language they are comfortable in; the people they love hear **one warm daily digest, translated and spoken aloud in their own language** — no typing, no reading, no language barrier.
 
 - **Live app:** https://awaaz-chi-dun.vercel.app
-- **Demo video:** _recording Dec 26 — add the link here once published_
+- **Demo video (2:52, 1080p):** https://awaaz-chi-dun.vercel.app/demo/awaaz-demo.mp4
+- **Demo captions (SRT):** https://awaaz-chi-dun.vercel.app/demo/awaaz-demo.srt
 - **Launch post (LinkedIn):** https://www.linkedin.com/posts/ajay-pujari-55913b378_sarvamyearendhackathon-voiceai-indianlanguages-share-7542659158970548225-dht7/
 - **Day 3 post (X):** https://x.com/ajaypujari0/status/2136906897206989068
 - **Repo:** https://github.com/Ajay-Pujari/awaaz
@@ -13,6 +14,18 @@ Awaaz helps families stay close across distances and languages. Members send voi
 <p align="center">
   <img src="marketing/linkedin-card.png" alt="Awaaz promo card — voice notes go in, one warm voice digest comes out" width="460" />
 </p>
+
+## Demo video — Pujari family, live on the app (2:52)
+
+[![Watch the Awaaz demo video](public/demo/awaaz-demo-poster.png)](https://awaaz-chi-dun.vercel.app/demo/awaaz-demo.mp4)
+
+The whole loop is recorded live on https://awaaz-chi-dun.vercel.app against the real Sarvam APIs — no mock data and no hand-edited app UI.
+
+- **Story:** the Pujari family — Amma and Nannamma speak Telugu, Chinni speaks Kannada. One tap on the family circle fills the studio.
+- **Amma's Telugu note** (Saaras → English) and **Chinni's Kannada note** (Saaras → English) join **one digest**: **Sarvam Prism** reads the room (tone "Good news", urgent 3%, care 0.9/2), **Sarvam 105B** writes it, **Mayura** translates it into Telugu, **Bulbul v4 Flash** speaks it aloud to Nannamma.
+- **Nannamma replies by voice in Telugu.** Saaras brings her reply to English, Mayura carries it into **Kannada** for Chinni, and Bulbul voices it. The digest + reply are saved in "Saved on this device".
+- **Captions:** English voiceover throughout, plus native-script **Telugu** and **Kannada** captions with an English translation line while the app audio plays. The SRT sidecar is linked above; a poster frame is at `public/demo/awaaz-demo-poster.png`.
+- **Live artifacts from the take:** 3 `saaras:v4` calls (Amma's note, Chinni's note, Nannamma's reply), 1 Prism-triaged `sarvam-105b` digest, 2 Mayura translations (digest to Telugu, reply to Kannada), 2 `bulbul:v4-flash` voices, 1 saved digest and 1 saved Kannada reply. `public/demo/` holds the MP4, SRT and poster.
 
 ## What works today (Day 3)
 
@@ -200,7 +213,8 @@ awaaz/
 - [x] **Day 1 — Started:** public repo, Saaras v4 voice note → transcript.
 - [x] **Day 2 — Core loop:** Saaras translate + Sarvam 105B digest + Mayura translation + Bulbul voice in 10 Indian languages + English; live on Vercel.
 - [x] **Day 3 — Family habit:** Sarvam Prism triage, family circle with invite link, saved digests, and the voice reply loop (Saaras → Mayura → Bulbul).
-- [ ] **Day 4 — Depth:** demo video, more Sarvam product depth, README polish, fresh social posts.
+- [x] **Day 4 — Depth:** 2:52 live demo video with Telugu + Kannada captions, SRT and poster; demo link in the app header; README demo + proof section.
+- [ ] **Day 4–5 — More Sarvam depth, fresh social posts, final submission.**
 - [ ] **Day 5 — Submit:** final checks and submission.
 
 See [ROADMAP.md](./ROADMAP.md) for the scoring plan.

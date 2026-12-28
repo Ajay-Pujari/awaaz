@@ -70,10 +70,13 @@
 - [ ] Demo video still pending (carried from Day 2).
 
 ## Day 4 — Dec 28 — Depth + demo
-- [ ] Add 1–2 meaningful Sarvam products (e.g. Token Factory / Voice Agents check-in call / Prism).
-- [ ] Record a polished 2–3 min demo video with a real multilingual family story.
-- [ ] Update README with live URL, demo video, screenshots, architecture and product table.
-- [ ] Post 5 more; keep streak.
+- [x] Record a polished **2:52 live demo video** (1440×810 viewport → 1080p, 25 fps): Pujari family story, **Telugu primary + Kannada secondary**, English voiceover, native-script **Telugu/Kannada captions with an English translation line**, intro + outro cards with QR code. One continuous headless-Edge take on the live app with real API calls (2 note transcriptions, 1 Prism-triaged 105B digest, 2 Mayura translations, 2 Bulbul voices, 1 Kannada reply); only two Saaras spinner waits were trimmed in the edit.
+- [x] Publish demo assets in `public/demo/` (`awaaz-demo.mp4` 21.6 MB, `awaaz-demo.srt`, `awaaz-demo-poster.png`) and add **"Watch 2:52 demo"** to the app header.
+- [x] README: demo section with poster, story, live artifacts, SRT link, product-call flow; roadmap updated.
+- [x] `npm run build` + `npm run lint`; commit + push (streak day 4).
+- [ ] Submit the demo video (+ any new products) through **Send an update** → triggers re-review for demo video (+10), project score, and stage.
+- [ ] Add 1–2 meaningful Sarvam products (verify docs + a real call before claiming; candidates: Token Factory / Dictate / Document AI / Voice Agents).
+- [ ] Post 5 fresh X posts today with real demo screenshots/poster (required tags + hashtag), submit each via **Add a social post** (+4 each, max 5 counted/day), check the pending Day 3 X post.
 
 ## Day 5 — Dec 29 — Harden + submit early
 - [ ] Incognito + second-device QA on the live link; fix blockers only.

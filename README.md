@@ -84,6 +84,7 @@ All eight calls go through the official [`sarvamai`](https://www.npmjs.com/packa
   - Same session: archive search finds the saved digest (74% match); Nannamma's Telugu reply → Kannada text + English gloss + Bulbul audio + saved reply; Dictate tidies the Telugu note; Document AI adds a parsed note. (On this second run Document AI returned a shorter OCR line for the busy poster than in the earlier take — upstream OCR variance, the note path still works.)
   - `/demo`: 172.08 s 1920×1080 video with poster, WebVTT track loaded in `showing` mode (38 cues, starts with `WEBVTT`), 7 chapter buttons, clicking "Prism reads the room" seeks to 0:59 and highlights the chapter; **Open the sample family in Awaaz** lands on `/#studio` and auto-loads the sample (2 notes, roster, Nannamma).
   - `/transcribe` shows the shared header/footer and back link; an unknown URL returns HTTP 404 with the friendly 404 page and working links; the mobile header shows only brand + primary pill (no wrapped pills), full nav at 1440 px. The only console error across the run was the intentional 404 navigation.
+- **Live mobile pass (Dec 29, production deploy, 390×844 touch, Edge headless):** 17/17 checks passed — home, sample → live Telugu digest + Bulbul audio in ~10 s, `/demo` chapter seek + captions, `/transcribe`, 404; zero horizontal overflow on every page and no unexpected console errors.
 
 ## Tech stack
 
